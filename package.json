@@ -1,6 +1,6 @@
 {
   "name": "pratap-tools",
-  "version": "1.0.0-rc.13",
+  "version": "1.0.0-master.5",
   "private": true,
   "scripts": {
     "dev": "next dev",
@@ -25,7 +25,9 @@
     "presetup": "npm run clean:obsolete",
     "prelocal:start": "npm run clean:obsolete",
     "verify:pdf": "node --experimental-strip-types scripts/verify-pdf.mjs",
-    "verify:staging": "node scripts/verify-staging.mjs"
+    "verify:staging": "node scripts/verify-staging.mjs",
+    "automation:configure": "node --env-file=.env.local --experimental-strip-types scripts/configure-automation.mjs",
+    "test:workflow": "node --experimental-strip-types --test tests/department-workflow.test.mjs tests/employee-training.test.mjs tests/single-operations.test.mjs"
   },
   "dependencies": {
     "next": "^16.0.0",

@@ -1,0 +1,12 @@
+export const departments=['packer','dispatch','stock'] as const;
+export type Department=typeof departments[number];
+export const operationsRole="operations" as const;
+export function canWorkDepartment(assignment:unknown,department:unknown):department is Department{return assignment===operationsRole&&isDepartment(department)}
+export function isDepartment(s:unknown):s is Department{return typeof s==='string'&&(departments as readonly string[]).includes(s)}
+export const departmentNames:Record<Department,string>={packer:'Packing station',dispatch:'Dispatch station',stock:'Stock control'};
+export type PickItem={sku:string;name:string;quantity:number};
+export type PackingOrder={id:string;created_at:string;awb:string|null;invoice_ready:boolean;label_ready:boolean;measurement_editable:boolean;weight:number|null;length:number|null;breadth:number|null;height:number|null;items:PickItem[]};
+export type DispatchOrder={id:string;created_at:string;customer_name:string;address:string;city:string;state:string;pincode:string;mobile:string;payment_method:string;collect_paise:number;awb:string;packed_at:string|null;courier:string|null;pickup_reference:string|null;pickup_scheduled:string|null;manifest_url:string|null;label_url:string|null;invoice_number:string|null;items:PickItem[]};
+export type StockQueue={products:{id:string;sku:string;name:string;stock:number}[];requests:{id:string;product_id:string;delta:number;reason:string;status:string;created_at:string}[]};
+export function packingLines(o:PackingOrder){return ['PRATAP TOOLS - PICK / PACK SHEET','Order: '+o.id,'AWB: '+(o.awb??'Awaiting genuine provider assignment'),...o.items.map(i=>`${i.sku} | ${i.name} | Qty ${i.quantity}`),'Invoice ready: '+(o.invoice_ready?'Yes':'No'),'Courier label ready: '+(o.label_ready?'Yes':'No'),'Verify quantities and scan AWB before confirming packing.'];}
+export function dispatchLines(o:DispatchOrder){return ['PRATAP TOOLS - DISPATCH COVER SHEET','Not a substitute for courier barcode label or tax invoice','Order: '+o.id,'Invoice: '+(o.invoice_number??'Not issued'),'AWB: '+o.awb,'Courier: '+(o.courier??'Pending'),'Ship to: '+o.customer_name,o.address,o.city+', '+o.state+' '+o.pincode,'Phone: '+o.mobile,'Payment: '+o.payment_method.toUpperCase(),'Amount to collect: INR '+(Number(o.collect_paise)/100).toFixed(2),...o.items.map(i=>`${i.sku} | Qty ${i.quantity}`),'Pickup reference: '+(o.pickup_reference??'Pending'),'Attach issued invoice and genuine carrier label.'];}

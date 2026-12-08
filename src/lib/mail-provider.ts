@@ -2,7 +2,7 @@
 type Env = Record<string,string|undefined>;
 type Mail = {from:string;to:string[];subject:string;text:string;attachments?:{filename:string;content:string}[]};
 export function mailProvider(env:Env=process.env){return (env.EMAIL_PROVIDER?.trim().toLowerCase()||'resend');}
-export function mailConfigured(env:Env=process.env){const p=mailProvider(env);return !!env.NOTIFICATION_FROM?.trim()&&(p==='brevo'?!!env.BREVO_API_KEY?.trim():p==='resend'?!!env.RESEND_API_KEY?.trim():false);}
+export function mailConfigured(env:Env=process.env){const p=mailProvider(env);return !!env.NOTIFICATION_FROM?.trim()&&(p==='brevo'?!!env.BREVO_API_KEY?.trim()&&env.BREVO_API_KEY.trim()!=='0000000000':p==='resend'?!!env.RESEND_API_KEY?.trim()&&env.RESEND_API_KEY.trim()!=='0000000000':false);}
 export async function sendTransactional(mail:Mail,eventId:string,env:Env=process.env,fetcher:typeof fetch=fetch):Promise<Response>{
  if(!mailConfigured(env))throw Error('Email provider not configured');
  const provider=mailProvider(env), from=mail.from.trim();

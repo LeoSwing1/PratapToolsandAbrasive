@@ -1,3 +1,11 @@
+# Master project — current status
+
+Consolidated full source with all 36 migrations unchanged, compilation fixes, supplied branding and latest storefront. No new migrations or dependencies. Existing commissioned installations should use the root README startup command, not repeat setup. Historical notes below describe earlier development states, not current outstanding features.
+
+Current limitations: latest full dependency-backed compile and end-to-end testing remain unverified in the authoring environment. Live payment, shipping, WhatsApp, physical printing and real order lifecycle require staging acceptance. Approved real stock, imagery, GST billing and delivery rules are required. Staff permissions are read-only departmental access; direct bank feeds, unmeasured packing, partial-value/COD credit notes, multilingual PDF fonts and promotional sends remain incomplete. Actual WhatsApp enquiries are customer-initiated links, not a persistent service-ticket module.
+
+---
+
 # RC13 update
 
 See `RC13_AUTOMATION.md`. 152 local tests passed; dependency installation, actual PDF rendering, full compilation and live verification remain blocked.

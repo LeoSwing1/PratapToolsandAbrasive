@@ -13,6 +13,7 @@ import {processCartReminder,processOwnerWhatsApp,processCustomerWhatsApp} from '
 import {autoFulfillNext} from './fulfillment';
 import {executeStep,summarizeSteps,rotateTasks,type StepRecord} from './automation-core';
 import {sendOwnerDailyReport} from './owner-digest';
+import {automationPrerequisites} from './automation-readiness';
 export async function runAutomation(){
  const d=db(), rid=await checked(d.rpc('automation_start'));if(!rid)return {status:'busy'};
  const steps:StepRecord[]=[];
@@ -28,10 +29,12 @@ export async function runAutomation(){
  const lane=await checked(d.rpc('advance_operations_lane'));
  if(!cfg)throw Error('Automation settings unavailable');
  const disabled={status:'disabled'},idle={status:'idle'};
- const configuredShipping=process.env.SHIPROCKET_ENABLED==='true';
+ const prerequisites=automationPrerequisites(process.env);
+ const configuredShipping=process.env.SHIPROCKET_ENABLED==='true'&&prerequisites.ship.length===0;
+ const configuredPayment=prerequisites.razor.length===0;
  const emailEnabled=process.env.NOTIFICATIONS_ENABLED==='true'&&mailConfigured();
  const tasks:{name:string;fn:()=>Promise<unknown>}[]=[
- {name:'payment-recovery',fn:async()=>{if(!process.env.RAZORPAY_KEY_ID||!process.env.RAZORPAY_KEY_SECRET)return disabled;const expired=await checked(d.from('orders').select('id').eq('status','pending').eq('payment_method','prepaid').lt('expires_at',new Date().toISOString()).lt('recovery_checked_at',new Date(Date.now()-300000).toISOString()).order('recovery_checked_at').order('expires_at').limit(1));const o=expired?.[0];if(!o)return idle;await checked(d.from('orders').update({recovery_checked_at:new Date().toISOString()}).eq('id',o.id));return operation(o.id,'reconcile');}},
+ {name:'payment-recovery',fn:async()=>{if(!configuredPayment)return disabled;const expired=await checked(d.from('orders').select('id').eq('status','pending').eq('payment_method','prepaid').lt('expires_at',new Date().toISOString()).lt('recovery_checked_at',new Date(Date.now()-300000).toISOString()).order('recovery_checked_at').order('expires_at').limit(1));const o=expired?.[0];if(!o)return idle;await checked(d.from('orders').update({recovery_checked_at:new Date().toISOString()}).eq('id',o.id));return operation(o.id,'reconcile');}},
  {name:'billing',fn:async()=>cfg.enabled&&cfg.auto_invoice?checked(d.rpc('auto_bill_next')):disabled},
  {name:'customer-email',fn:async()=>{if(!emailEnabled)return disabled;const rows=await checked(d.from('jobs').select('order_id').eq('kind','notification').in('status',['ready','retry']).lte('next_attempt_at',new Date().toISOString()).lt('attempts',3).order('next_attempt_at').order('created_at').limit(1));const j=rows?.[0];if(!j?.order_id)return idle;await sendConfirmation(j.order_id);const job=await checked(d.from('jobs').select('status').eq('order_id',j.order_id).eq('kind','notification').single());if(!job)throw Error('Notification job unavailable');return {status:job.status};}},
  {name:'owner-email',fn:()=>sendOwnerAlert()},
@@ -49,15 +52,15 @@ export async function runAutomation(){
  if(cfg.auto_shipment&&a.courier_id&&s?.shipment_id&&!s.awb&&(!jobs?.some(j=>j.kind==='awb')||eligible('awb')))return operation(a.order_id,'awb',{courier:a.courier_id});
  if(cfg.auto_label&&s?.awb&&!s.label_url&&(!jobs?.some(j=>j.kind==='label')||eligible('label')))return operation(a.order_id,'label');
  }return idle;}},
- {name:'dispatch',fn:async()=>cfg.enabled?dispatchNext():disabled},
+ {name:'dispatch',fn:async()=>cfg.enabled&&configuredShipping?dispatchNext():disabled},
  {name:'courier-selection',fn:async()=>cfg.enabled&&cfg.auto_shipment&&configuredShipping?autoFulfillNext():disabled},
  {name:'shipment-tracking',fn:async()=>{if(!cfg.enabled||!cfg.auto_tracking||!configuredShipping)return disabled;const rows=await checked(d.from('shipments').select('order_id').not('awb','is',null).not('delivery_status','in','(delivered,rto_delivered,cancelled,lost,destroyed)').lt('tracking_checked_at',new Date(Date.now()-3600000).toISOString()).order('tracking_checked_at').limit(1));const row=rows?.[0];if(!row)return idle;await operation(row.order_id,'tracking');return {status:'done'};}},
  {name:'tracking-email',fn:()=>sendTrackingMail()},
  {name:'customer-invoice-email',fn:async()=>{if(!emailEnabled||process.env.CUSTOMER_INVOICE_EMAILS!=='true')return disabled;const rows=await checked(d.from('jobs').select('order_id').eq('kind','invoice_email').in('status',['ready','retry']).lte('next_attempt_at',new Date().toISOString()).lt('attempts',3).order('next_attempt_at').order('created_at').limit(1));return rows?.[0]?.order_id?sendCustomerInvoice(rows[0].order_id):idle;}},
- {name:'refund',fn:()=>processRefund()},
- {name:'reverse-booking',fn:()=>processReverseShipment()},
- {name:'reverse-tracking',fn:()=>trackReverseShipment()},
- {name:'payment-ledger',fn:()=>syncNextPayment()},
+ {name:'refund',fn:()=>configuredPayment?processRefund():Promise.resolve(disabled)},
+ {name:'reverse-booking',fn:()=>configuredShipping?processReverseShipment():Promise.resolve(disabled)},
+ {name:'reverse-tracking',fn:()=>configuredShipping?trackReverseShipment():Promise.resolve(disabled)},
+ {name:'payment-ledger',fn:()=>configuredPayment?syncNextPayment():Promise.resolve(disabled)},
  {name:'bank-match',fn:()=>checked(d.rpc('match_bank_lines'))},
  {name:'cart-reminder',fn:()=>processCartReminder()},
  {name:'owner-whatsapp',fn:()=>processOwnerWhatsApp()},

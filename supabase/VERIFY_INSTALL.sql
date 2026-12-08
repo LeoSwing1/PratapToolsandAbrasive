@@ -34,3 +34,10 @@ select to_regclass('public.credit_notes_item_idx') as credit_note_line_index,
  has_function_privilege('authenticated','public.learn_mixed_package_from_order(uuid,integer[],integer,uuid)','EXECUTE') as customer_package_approval,
  has_function_privilege('service_role','public.learn_mixed_package_from_order(uuid,integer[],integer,uuid)','EXECUTE') as server_package_approval;
 -- Expect index present, false, true, false, true.
+
+-- Department access is server-only.
+select to_regclass('public.staff_stock_requests') as stock_requests,
+ has_function_privilege('authenticated','public.department_queue(uuid,text,uuid)','EXECUTE') as direct_customer_queue,
+ has_function_privilege('service_role','public.department_queue(uuid,text,uuid)','EXECUTE') as server_queue;
+
+select to_regclass('public.training_runs') as training_runs,to_regclass('public.training_events') as training_events,to_regprocedure('public.owner_staff_directory(uuid)') as employee_directory;

@@ -1,0 +1,2 @@
+'use client';import {useEffect} from 'react';import {useRouter} from 'next/navigation';
+export default function StationRefresh(){const router=useRouter();useEffect(()=>{const id=setInterval(()=>{if(document.visibilityState==='visible'&&!document.activeElement?.closest('form'))router.refresh();},20000);return()=>clearInterval(id);},[router]);return <button type="button" onClick={()=>router.refresh()}>Refresh queue</button>;}

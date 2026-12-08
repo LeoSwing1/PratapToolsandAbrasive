@@ -2,7 +2,7 @@
 type Env=Record<string,string|undefined>;
 export type Health={service:string;status:string;detail:string};
 export async function providerHealth(env:Env=process.env,request:typeof fetch=fetch):Promise<Health[]>{
- const value=(k:string)=>env[k]?.trim()||'';
+ const value=(k:string)=>{const v=env[k]?.trim()||'';return v==='0000000000'?'':v;};
  async function json(url:string,init:RequestInit={}){const res=await request(url,{...init,redirect:'error',cache:'no-store',signal:AbortSignal.timeout(8000)});if(!res.ok)throw Error('HTTP '+res.status);return res.json();}
  async function check(service:string,configured:boolean,run:()=>Promise<string>):Promise<Health>{if(!configured)return {service,status:'Not configured',detail:'Required credentials missing'};try{return {service,status:'API responding',detail:await run()};}catch(e){return {service,status:'Check failed',detail:e instanceof Error&&/^HTTP \d{3}$/.test(e.message)?e.message:'Network error or unexpected provider response'};}}
  return Promise.all([
