@@ -1,0 +1,6 @@
+# RC6 UI and motion changes
+
+- Reviewed the installed Vercel React best-practices and Higgsfield workflow guidance. Higgsfield media creation and hosted website building are separate from this Next.js repository; no credit-consuming job or deployment was requested or submitted.
+- Existing Supabase-backed CMS manages approved hero media URLs; migration 019 extends its existing RLS and realtime invalidation. Do not paste a private URL or editor/share page. URLs must be direct stable public HTTPS assets. No remote asset is fetched server-side.
+- Hero product selector uses live published catalogue photos; fallback uses real category navigation, not fake product assets. WebGL shader remains procedural. Gallery has previous/next, keyboard, touch and zoom controls. Mobile admin navigation groups real routes and marks active pages.
+- Verification: local Node tests; syntax transpilation; isolated HTML render in Chromium for catalogue, empty catalogue and detail layouts across 320, 390, 768, 1024, 1440px. These checks are not a full React/Next integration or interactive browser test. WebGL was unavailable in the browser environment, so GPU compilation could not be verified. No live provider or PostgreSQL execution was performed; full dependency install/build unverified. No external video was supplied, so playback of an actual Higgsfield export is unverified.

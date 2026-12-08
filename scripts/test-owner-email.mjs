@@ -1,0 +1,5 @@
+import {randomUUID} from 'node:crypto';
+import {mailConfigured,sendTransactional} from '../src/lib/mail-provider.ts';
+if(!process.argv.includes('--confirm')){console.error('Use --confirm to send exactly one test email to OWNER_NOTIFICATION_EMAIL.');process.exit(1);}
+if(!mailConfigured()||!process.env.OWNER_NOTIFICATION_EMAIL?.trim()){console.error('Configure email provider, sender and owner recipient first.');process.exit(1);}
+try{const r=await sendTransactional({from:process.env.NOTIFICATION_FROM.trim(),to:[process.env.OWNER_NOTIFICATION_EMAIL.trim()],subject:'Pratap Tools — email integration test',text:'This is a test of the Pratap Tools notification connection. No order, payment or invoice has been created.'},'pt-test-'+randomUUID());if(!r.ok){console.error('Provider rejected the test. HTTP status:',r.status);process.exit(1);}console.log('Provider accepted test email. Check Brevo transactional logs and the recipient inbox for delivery.');}catch{console.error('Email failed or acceptance uncertain. Check provider logs before retrying.');process.exit(1);}

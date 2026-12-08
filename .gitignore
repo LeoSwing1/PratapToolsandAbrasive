@@ -1,0 +1,15 @@
+node_modules/
+.next/
+.env*
+!.env.example
+
+print-agent/.env.station
+
+# Actual client-provided seed files and database certificate/backup material
+seed-data/catalogue.csv
+seed-data/delivery.csv
+seed-data/commerce.json
+*.backup
+*.dump
+*.pem
+*.key

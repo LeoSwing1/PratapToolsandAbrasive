@@ -1,0 +1,1 @@
+import {admin} from '../../../lib/db';import {redirect} from 'next/navigation';import Operations from './panel';export const dynamic='force-dynamic';export default async function Page(){if(!await admin())redirect('/admin/login');return <main><a href="/admin">← Dashboard</a><h1>Commerce operations</h1><Operations/></main>}

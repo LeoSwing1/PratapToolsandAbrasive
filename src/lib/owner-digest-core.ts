@@ -1,0 +1,11 @@
+type Stock={sku:string;name:string;stock:number};
+export type DailySnapshot={sales_day:string;confirmed_orders:number;confirmed_value_paise:number;pending_payments:number;awaiting_packing:number;low_stock:number;low_stock_items:Stock[];job_reviews:number;payment_reviews:number;refund_reviews:number;reverse_reviews:number;print_reviews:number;notification_reviews:number;settlement_reviews?:number;credit_note_drafts?:number};
+export function dailyReportText(s:DailySnapshot){
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(s.sales_day))throw Error('Invalid report date');
+ const keys=['confirmed_orders','confirmed_value_paise','pending_payments','awaiting_packing','low_stock','job_reviews','payment_reviews','refund_reviews','reverse_reviews','print_reviews','notification_reviews'] as const;
+ for(const k of keys)if(!Number.isSafeInteger(s[k])||s[k]<0)throw Error('Invalid report metric');
+ for(const k of ['settlement_reviews','credit_note_drafts'] as const)if(s[k]!==undefined&&(!Number.isSafeInteger(s[k])||s[k]!<0))throw Error('Invalid report metric');
+ if(!Array.isArray(s.low_stock_items)||s.low_stock_items.length>10)throw Error('Invalid stock summary');
+ const stock=s.low_stock_items.map(p=>{if(!Number.isSafeInteger(p.stock)||p.stock<0||p.stock>5||typeof p.sku!=='string'||typeof p.name!=='string')throw Error('Invalid stock item');return `${p.sku.replace(/[\r\n]/g,' ')} — ${p.name.replace(/[\r\n]/g,' ')}: ${p.stock}`;});
+ return [`Pratap Tools — Daily operations summary (IST)`,`Sales date: ${s.sales_day}`,`Confirmed orders: ${s.confirmed_orders}`,`Confirmed order value: INR ${(s.confirmed_value_paise/100).toFixed(2)} (not bank receipts or net profit)`,`Current open workload:`,`Pending prepaid orders: ${s.pending_payments}`,`Awaiting physical packing: ${s.awaiting_packing}`,`Low-stock SKUs (5 units or less): ${s.low_stock}`,...stock,`Operational reviews: ${s.job_reviews}`,`Payment reviews: ${s.payment_reviews}`,`Refund reviews: ${s.refund_reviews}`,`Reverse-logistics reviews: ${s.reverse_reviews}`,`Print reviews: ${s.print_reviews}`,`Notification reviews: ${s.notification_reviews}`,`Settlement exceptions: ${s.settlement_reviews??0}`,`Credit notes awaiting approval: ${s.credit_note_drafts??0}`,`Open the secured admin workspace to resolve exceptions.`].join('\n');
+}

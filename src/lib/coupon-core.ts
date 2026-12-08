@@ -1,0 +1,2 @@
+export function couponCode(value:string){const code=value.trim().toUpperCase();if(code&&!/^[A-Z0-9][A-Z0-9_-]{2,31}$/.test(code))throw Error('Invalid coupon');return code;}
+export function discountedUnit(price:number,bps:number){if(!Number.isSafeInteger(price)||price<0||price>100000000||!Number.isInteger(bps)||bps<0||bps>9000)throw Error('Invalid price or discount');return price-Math.floor(price*bps/10000);}

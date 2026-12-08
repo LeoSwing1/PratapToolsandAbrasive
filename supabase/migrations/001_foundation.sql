@@ -1,0 +1,15 @@
+create table public.admins(user_id uuid primary key references auth.users(id) on delete cascade);
+create table public.products(id uuid primary key default gen_random_uuid(), sku text unique not null, name text not null, description text not null default '', price_paise bigint not null check(price_paise>=0 and price_paise<=100000000), stock integer not null default 0 check(stock>=0), active boolean not null default false, created_at timestamptz not null default now());
+create table public.orders(id uuid primary key default gen_random_uuid(), request_id uuid unique not null, customer_name text not null, email text not null, mobile text not null, address text not null, pincode text not null check(pincode ~ '^[0-9]{6}$'), total_paise bigint not null check(total_paise>=0), payment_method text not null check(payment_method in ('cod','prepaid')), payment_status text not null default 'unpaid', status text not null default 'pending', created_at timestamptz not null default now());
+create table public.order_items(id uuid primary key default gen_random_uuid(), order_id uuid not null references public.orders(id), product_id uuid not null references public.products(id), name text not null, sku text not null, quantity integer not null check(quantity between 1 and 100), unit_paise bigint not null check(unit_paise>=0), unique(order_id,product_id));
+create table public.jobs(id uuid primary key default gen_random_uuid(), order_id uuid references public.orders(id), kind text not null, status text not null default 'blocked', attempts int not null default 0, error text, created_at timestamptz not null default now(), unique(order_id,kind));
+create index orders_created_idx on public.orders(created_at desc);
+create index items_order_idx on public.order_items(order_id);
+alter table public.admins enable row level security;
+alter table public.products enable row level security;
+alter table public.orders enable row level security;
+alter table public.order_items enable row level security;
+alter table public.jobs enable row level security;
+create policy public_active_products on public.products for select to anon,authenticated using(active);
+grant select on public.products to anon,authenticated;
+revoke all on public.orders,public.order_items,public.jobs,public.admins from anon,authenticated;

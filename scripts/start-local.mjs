@@ -1,0 +1,12 @@
+import {spawn} from 'node:child_process';import {once} from 'node:events';import {setTimeout as sleep} from 'node:timers/promises';import {existsSync} from 'node:fs';import {resolve} from 'node:path';
+// Starts the actual Next.js application and the actual authenticated worker, not a demo server.
+const origin=new URL(process.env.APP_ORIGIN||'http://localhost:3000');if(!['localhost','127.0.0.1'].includes(origin.hostname)||origin.protocol!=='http:'||origin.pathname!=='/'||origin.search||origin.hash||origin.username||origin.password)throw Error('For local:start set APP_ORIGIN to a local HTTP origin. Use deployment scheduler on Vercel.');
+if(!process.env.CRON_SECRET||process.env.CRON_SECRET.length<32)throw Error('Configure a unique CRON_SECRET of at least 32 characters.');
+const next=resolve('node_modules/next/dist/bin/next');if(!existsSync(next))throw Error('Run npm install first.');
+let closing=false;const children=new Set();function launch(args){const child=spawn(process.execPath,args,{stdio:'inherit',windowsHide:false});children.add(child);child.once('exit',()=>children.delete(child));return child;}
+function stop(){if(closing)return;closing=true;for(const child of children)child.kill();}process.on('SIGINT',stop);process.on('SIGTERM',stop);
+const check=launch(['scripts/preflight.mjs']);const [code]=await once(check,'exit');if(code!==0||closing){stop();process.exitCode=code||1;}else{
+ const production=process.argv.includes('--production');if(production&&!existsSync('.next/BUILD_ID'))throw Error('Production build not found.');const app=launch([next,production?'start':'dev','--hostname',origin.hostname,'--port',origin.port||'80']);let appExited=false;app.once('exit',code=>{appExited=true;if(!closing&&code!==0)process.exitCode=code||1;stop();});let available=false;
+ for(let i=0;i<90&&!closing&&!appExited;i++){try{const r=await fetch(origin.origin+'/api/operations/run',{signal:AbortSignal.timeout(2000),redirect:'error'});if(r.status===401){available=true;break;}}catch{}await sleep(1000);}
+ if(!available){console.error('Application did not expose the authenticated worker endpoint.');stop();process.exitCode=1;}else if(!closing){const worker=launch(['scripts/run-scheduler.mjs']);console.log('Application and automation worker running at '+origin.origin);const [exitCode]=await Promise.race([once(app,'exit'),once(worker,'exit')]);if(!closing&&exitCode!==0)process.exitCode=exitCode||1;stop();}
+}

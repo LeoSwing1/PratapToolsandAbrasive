@@ -1,0 +1,4 @@
+import 'server-only';
+const base='https://apiv2.shiprocket.in/v1/external/';
+async function request(path:string,body?:object,token?:string){const r=await fetch(base+path,{method:body?'POST':'GET',headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:body?JSON.stringify(body):undefined,cache:'no-store',signal:AbortSignal.timeout(15000)});if(!r.ok)throw Error('Shiprocket request failed: '+r.status);return r.json();}
+export async function shipping(){if(process.env.SHIPROCKET_ENABLED!=='true'||!process.env.SHIPROCKET_EMAIL||!process.env.SHIPROCKET_PASSWORD)throw Error('Shipping not configured');const a=await request('auth/login',{email:process.env.SHIPROCKET_EMAIL,password:process.env.SHIPROCKET_PASSWORD});if(typeof a.token!=='string')throw Error('Shiprocket authentication failed');return (path:string,body?:object)=>request(path,body,a.token);}

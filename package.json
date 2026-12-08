@@ -1,0 +1,50 @@
+{
+  "name": "pratap-tools",
+  "version": "1.0.0-rc.13",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "typecheck": "tsc --noEmit",
+    "test": "node --experimental-strip-types --test tests/*.test.mjs",
+    "worker": "node --env-file=.env.local scripts/run-scheduler.mjs",
+    "preflight": "node --env-file=.env.local scripts/preflight.mjs",
+    "admin:grant": "node --env-file=.env.local scripts/grant-admin.mjs",
+    "email:test": "node --env-file=.env.local --experimental-strip-types scripts/test-owner-email.mjs",
+    "setup:local": "node scripts/setup-local.mjs",
+    "local:start": "node --env-file=.env.local scripts/start-local.mjs",
+    "setup": "node --experimental-strip-types scripts/commission.mjs",
+    "seed": "node --experimental-strip-types scripts/commission.mjs --seed-only",
+    "db:migrate": "node --experimental-strip-types scripts/commission.mjs --migrate-only",
+    "commerce:activate": "node --env-file=.env.local --experimental-strip-types scripts/activate-commerce.mjs",
+    "clean:obsolete": "node scripts/clean-obsolete.mjs",
+    "predev": "npm run clean:obsolete",
+    "prebuild": "npm run clean:obsolete",
+    "prestart": "npm run clean:obsolete",
+    "presetup": "npm run clean:obsolete",
+    "prelocal:start": "npm run clean:obsolete",
+    "verify:pdf": "node --experimental-strip-types scripts/verify-pdf.mjs",
+    "verify:staging": "node scripts/verify-staging.mjs"
+  },
+  "dependencies": {
+    "next": "^16.0.0",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "@supabase/supabase-js": "^2.49.0",
+    "@supabase/ssr": "^0.6.1",
+    "zod": "^3.24.0",
+    "server-only": "^0.0.1",
+    "pdf-lib": "^1.17.1",
+    "pg": "^8.16.3"
+  },
+  "devDependencies": {
+    "typescript": "^5.8.0",
+    "@types/node": "^22.0.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0"
+  },
+  "engines": {
+    "node": ">=22.16.0"
+  }
+}

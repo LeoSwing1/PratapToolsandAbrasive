@@ -1,0 +1,9 @@
+'use client';
+import {useRef,useState} from 'react';
+export default function Gallery({images,name}:{images:string[];name:string}){
+ const [index,setIndex]=useState(0);const d=useRef<HTMLDialogElement>(null);const touch=useRef<number|null>(null);
+ if(!images.length)return null;
+ const active=index%images.length;const step=(delta:number)=>setIndex(i=>(i+delta+images.length)%images.length);
+ const controls=<><button type="button" aria-label="Previous image" onClick={()=>step(-1)} disabled={images.length<2}>←</button><span aria-live="polite">{active+1} / {images.length}</span><button type="button" aria-label="Next image" onClick={()=>step(1)} disabled={images.length<2}>→</button></>;
+ return <div className="pt-gallery" onKeyDown={e=>{if(e.key==='ArrowRight'){e.preventDefault();step(1)}else if(e.key==='ArrowLeft'){e.preventDefault();step(-1)}}}><div className="pt-gallery-stage" onTouchStart={e=>{touch.current=e.touches[0]?.clientX??null}} onTouchEnd={e=>{if(touch.current!==null){const delta=e.changedTouches[0].clientX-touch.current;if(Math.abs(delta)>45)step(delta<0?1:-1)}touch.current=null}}><button className="pt-gallery-main" onClick={()=>d.current?.showModal()} aria-label="Enlarge product image"><img key={images[active]} src={images[active]} alt={name} referrerPolicy="no-referrer"/></button><div className="pt-gallery-controls">{controls}</div></div><div className="pt-thumbs">{images.map((url,i)=><button key={i} aria-label={'View image '+(i+1)} aria-pressed={active===i} onClick={()=>setIndex(i)}><img src={url} alt="" loading="lazy" referrerPolicy="no-referrer"/></button>)}</div><dialog ref={d} className="pt-zoom" aria-label={`${name} image gallery`}><button onClick={()=>d.current?.close()}>Close ×</button><img src={images[active]} alt={name} referrerPolicy="no-referrer"/><div className="pt-gallery-controls">{controls}</div></dialog></div>;
+}

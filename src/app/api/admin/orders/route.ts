@@ -1,0 +1,2 @@
+import {admin,db} from '../../../../lib/db';
+export async function GET(){try{if(!await admin())return new Response(null,{status:403});const {data,error}=await db().from('orders').select('id,status,payment_status,payment_method,total_paise,created_at').order('created_at',{ascending:false}).limit(50);if(error)throw error;return Response.json({orders:data},{headers:{'Cache-Control':'no-store'}})}catch{return new Response(null,{status:503})}}

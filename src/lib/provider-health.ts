@@ -1,0 +1,13 @@
+// Explicit read-only diagnostics; no orders, messages or shipments are created.
+type Env=Record<string,string|undefined>;
+export type Health={service:string;status:string;detail:string};
+export async function providerHealth(env:Env=process.env,request:typeof fetch=fetch):Promise<Health[]>{
+ const value=(k:string)=>env[k]?.trim()||'';
+ async function json(url:string,init:RequestInit={}){const res=await request(url,{...init,redirect:'error',cache:'no-store',signal:AbortSignal.timeout(8000)});if(!res.ok)throw Error('HTTP '+res.status);return res.json();}
+ async function check(service:string,configured:boolean,run:()=>Promise<string>):Promise<Health>{if(!configured)return {service,status:'Not configured',detail:'Required credentials missing'};try{return {service,status:'API responding',detail:await run()};}catch(e){return {service,status:'Check failed',detail:e instanceof Error&&/^HTTP \d{3}$/.test(e.message)?e.message:'Network error or unexpected provider response'};}}
+ return Promise.all([
+ check('Razorpay',!!(value('RAZORPAY_KEY_ID')&&value('RAZORPAY_KEY_SECRET')),async()=>{const r=await json('https://api.razorpay.com/v1/orders?count=1',{headers:{Authorization:'Basic '+Buffer.from(value('RAZORPAY_KEY_ID')+':'+value('RAZORPAY_KEY_SECRET')).toString('base64')}});if(!Array.isArray(r.items))throw Error();return (value('RAZORPAY_KEY_ID').startsWith('rzp_test_')?'Test account':'Account')+' authenticated; payment capture and webhook not tested.';}),
+ check('Shiprocket',!!(value('SHIPROCKET_EMAIL')&&value('SHIPROCKET_PASSWORD')),async()=>{const r=await json('https://apiv2.shiprocket.in/v1/external/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:value('SHIPROCKET_EMAIL'),password:value('SHIPROCKET_PASSWORD')})});if(typeof r.token!=='string'||!r.token)throw Error();await json('https://apiv2.shiprocket.in/v1/external/settings/company/pickup',{headers:{Authorization:'Bearer '+r.token}});return 'Authentication and pickup-list request succeeded; pickup configuration and booking not tested.';}),
+ check('Brevo',!!value('BREVO_API_KEY'),async()=>{const headers={'api-key':value('BREVO_API_KEY')};await json('https://api.brevo.com/v3/account',{headers});const s=await json('https://api.brevo.com/v3/senders',{headers});if(!Array.isArray(s.senders))throw Error();const sender=s.senders.find((x:{email?:string})=>x.email?.toLowerCase()===value('NOTIFICATION_FROM').toLowerCase());return sender?.active===true?'Configured sender is active; delivery not tested.':'Account authenticated; configured sender not confirmed active.';})
+ ]);
+}

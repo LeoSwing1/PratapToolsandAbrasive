@@ -1,0 +1,54 @@
+begin;
+alter table jobs add column updated_at timestamptz not null default now(), add column next_attempt_at timestamptz not null default now();
+create table shipments(order_id uuid primary key references orders(id), provider_order_id bigint unique, shipment_id bigint unique, awb text unique, courier text, label_url text, tracking jsonb, status text not null default 'draft', updated_at timestamptz default now());
+create table shipment_packages(order_id uuid primary key references orders(id), weight numeric not null check(weight>0), length numeric not null check(length>0), breadth numeric not null check(breadth>0), height numeric not null check(height>0));
+create table billing_settings(id boolean primary key default true check(id), approved boolean not null default false, seller_name text not null default '', seller_address text not null default '', gstin text not null default '', state_code text not null default '', prefix text not null default 'PT');
+insert into billing_settings default values;
+create table invoice_counters(period text primary key, last_number integer not null);
+create table invoices(order_id uuid primary key references orders(id), number text unique not null, issued_at timestamptz not null default now(), snapshot jsonb not null);
+create table print_jobs(id bigint generated always as identity primary key, order_id uuid not null references orders(id), kind text not null check(kind in ('invoice','label')), status text not null default 'ready', created_at timestamptz default now(), unique(order_id,kind));
+create table payment_reviews(order_id uuid primary key references orders(id), reason text not null, updated_at timestamptz default now());
+create table operation_signals(id bigint generated always as identity primary key, topic text not null, created_at timestamptz default now());
+create function signal_operation() returns trigger language plpgsql security definer set search_path=public as $$ begin insert into operation_signals(topic) values(TG_TABLE_NAME); return null; end $$;
+create trigger order_signal after insert or update on orders for each statement execute function signal_operation();
+create trigger stock_signal after insert or update on products for each statement execute function signal_operation();
+create trigger shipment_signal after insert or update on shipments for each statement execute function signal_operation();
+create trigger print_signal after insert or update on print_jobs for each statement execute function signal_operation();
+alter table operation_signals enable row level security;
+create function is_operations_admin() returns boolean language sql stable security definer set search_path=public as $$ select exists(select 1 from admins where user_id=auth.uid()) $$;
+revoke execute on function is_operations_admin() from public; grant execute on function is_operations_admin() to authenticated;
+create policy operations_signals_admin on operation_signals for select to authenticated using (is_operations_admin());
+grant select on operation_signals to authenticated;
+alter publication supabase_realtime add table operation_signals;
+do $$ declare t text; begin foreach t in array array['shipments','shipment_packages','billing_settings','invoice_counters','invoices','print_jobs','payment_reviews'] loop execute format('alter table %I enable row level security',t); execute format('revoke all on %I from anon, authenticated',t); end loop; end $$;
+create function claim_operation(oid uuid, k text) returns boolean language plpgsql set search_path=public as $$ begin update jobs set status='running',attempts=attempts+1,updated_at=now(),error=null where order_id=oid and kind=k and status in ('blocked','ready','retry') and next_attempt_at<=now(); return found; end $$;
+create or replace function confirm_documents(oid uuid) returns void language sql set search_path=public as $$
+ insert into order_documents(order_id,kind) select oid,k from unnest(array['order_confirmation','packing_slip','address_label']) k on conflict do nothing;
+ insert into jobs(order_id,kind,status) values(oid,'shipment','blocked'),(oid,'notification','ready'),(oid,'invoice','blocked') on conflict do nothing;
+$$;
+insert into jobs(order_id,kind,status) select id,'invoice','blocked' from orders where status='confirmed' on conflict do nothing;
+update jobs set status='ready' where kind='notification' and status='blocked';
+-- Only issue this restricted invoice format after accounting approval; nonzero fees need separate tax treatment.
+alter table products add column hsn text;
+alter table order_items add column hsn text, add column gst_bps_snapshot integer;
+create function snapshot_tax() returns trigger language plpgsql set search_path=public as $$ begin select hsn,gst_bps into new.hsn,new.gst_bps_snapshot from products where id=new.product_id; return new; end $$;
+create trigger item_tax_snapshot before insert on order_items for each row execute function snapshot_tax();
+create function issue_invoice(oid uuid, destination_code text) returns text language plpgsql set search_path=public as $$
+declare o orders%rowtype; b billing_settings%rowtype; n integer; period text; inv text; d date; lines jsonb; begin
+ select * into o from orders where id=oid for update; if not found or o.status<>'confirmed' then raise exception 'Order not confirmed'; end if;
+ select number into inv from invoices where order_id=oid; if found then return inv; end if;
+ select * into b from billing_settings where id; if not b.approved or b.gstin !~ '^[0-9A-Z]{15}$' or b.state_code !~ '^[0-9]{2}$' or left(b.gstin,2)<>b.state_code or b.seller_name='' or b.seller_address='' or b.prefix !~ '^[A-Z0-9]{1,4}$' or destination_code !~ '^[0-9]{2}$' then raise exception 'Billing settings not approved'; end if;
+ if o.shipping_paise is distinct from 0 or o.cod_paise is distinct from 0 then raise exception 'Fee tax policy not supported'; end if;
+ if exists(select 1 from order_items where order_id=oid and (hsn is null or hsn !~ '^[0-9]{4,8}$' or gst_bps_snapshot is null)) then raise exception 'Missing historical tax data'; end if;
+ select jsonb_agg(to_jsonb(i) order by i.id) into lines from order_items i where order_id=oid; if lines is null then raise exception 'No items'; end if;
+ d:=(now() at time zone 'Asia/Kolkata')::date; period:=to_char(case when extract(month from d)<4 then d-interval '1 year' else d::timestamp end,'YY');
+ insert into invoice_counters values(period,1) on conflict(period) do update set last_number=invoice_counters.last_number+1 returning last_number into n;
+ if n>999999 then raise exception 'Invoice series exhausted'; end if;
+ inv:=b.prefix||'/'||period||'/'||lpad(n::text,6,'0');
+ insert into invoices(order_id,number,snapshot) values(oid,inv,jsonb_build_object('seller',to_jsonb(b),'order',to_jsonb(o),'items',lines,'destination_code',destination_code));
+ insert into print_jobs(order_id,kind) values(oid,'invoice') on conflict do nothing;
+ update jobs set status='done',updated_at=now() where order_id=oid and kind='invoice'; return inv;
+end $$;
+revoke execute on function claim_operation(uuid,text),issue_invoice(uuid,text),signal_operation(),snapshot_tax() from public,anon,authenticated;
+grant execute on function claim_operation(uuid,text),issue_invoice(uuid,text) to service_role;
+commit;

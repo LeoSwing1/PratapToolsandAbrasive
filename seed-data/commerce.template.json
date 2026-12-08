@@ -1,0 +1,22 @@
+{
+  "billing": {
+    "seller_name": "",
+    "seller_address": "",
+    "gstin": "",
+    "state_code": "",
+    "prefix": "PT",
+    "shipping_gst_bps": null,
+    "cod_gst_bps": null,
+    "shipping_sac": "",
+    "cod_sac": ""
+  },
+  "storefront": {
+    "headline": "",
+    "message": "",
+    "support_email": "",
+    "support_phone": "",
+    "business_address": ""
+  },
+  "publish_products": false,
+  "packages": []
+}

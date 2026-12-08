@@ -1,0 +1,2 @@
+import {session} from '../../../lib/db';import {NextResponse} from 'next/server';
+export async function GET(req:Request){const u=new URL(req.url);const code=u.searchParams.get('code');let ok=false;try{if(code&&code.length<2048){const r=await (await session()).auth.exchangeCodeForSession(code);ok=!r.error&&!!r.data.session;}}catch{}return NextResponse.redirect(new URL(ok?'/account/reset':'/account/recovery?sent=expired',u.origin));}

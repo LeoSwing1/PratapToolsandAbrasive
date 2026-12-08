@@ -1,0 +1,2 @@
+import 'server-only';import {db,session} from './db';
+export async function staffAccess(){try{const {data:{user},error}=await (await session()).auth.getUser();if(error||!user?.email_confirmed_at)return null;const {data,error:err}=await db().from('staff_access').select('inventory_read,orders_read,finance_read,enabled').eq('user_id',user.id).maybeSingle();if(err||!data?.enabled)return null;return {userId:user.id,...data};}catch{return null;}}
