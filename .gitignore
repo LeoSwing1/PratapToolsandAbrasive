@@ -1,14 +1,6 @@
-# Environment variables and credentials
+# Environment files
 .env
 .env.*
-!.env.example
-
-# Certificates and private keys
-*.pem
-*.key
-*.crt
-*.pfx
-*.p12
 
 # Dependencies
 node_modules/
@@ -16,19 +8,15 @@ node_modules/
 # Next.js
 .next/
 out/
-build/
-dist/
+*.tsbuildinfo
 
-# Vercel
+# Certificates
+*.crt
+*.pem
+*.key
+
+# Deployment
 .vercel/
 
 # Logs
 *.log
-npm-debug.log*
-
-# TypeScript
-*.tsbuildinfo
-
-# Operating system
-.DS_Store
-Thumbs.db
