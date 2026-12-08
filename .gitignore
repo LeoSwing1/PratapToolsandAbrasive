@@ -1,15 +1,34 @@
-node_modules/
-.next/
-.env*
+# Environment variables and credentials
+.env
+.env.*
 !.env.example
 
-print-agent/.env.station
-
-# Actual client-provided seed files and database certificate/backup material
-seed-data/catalogue.csv
-seed-data/delivery.csv
-seed-data/commerce.json
-*.backup
-*.dump
+# Certificates and private keys
 *.pem
 *.key
+*.crt
+*.pfx
+*.p12
+
+# Dependencies
+node_modules/
+
+# Next.js
+.next/
+out/
+build/
+dist/
+
+# Vercel
+.vercel/
+
+# Logs
+*.log
+npm-debug.log*
+
+# TypeScript
+*.tsbuildinfo
+
+# Operating system
+.DS_Store
+Thumbs.db
