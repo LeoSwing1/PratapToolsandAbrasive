@@ -4,6 +4,7 @@ type Mail = {from:string;to:string[];subject:string;text:string;attachments?:{fi
 export function mailProvider(env:Env=process.env){return (env.EMAIL_PROVIDER?.trim().toLowerCase()||'resend');}
 export function mailConfigured(env:Env=process.env){const p=mailProvider(env);return !!env.NOTIFICATION_FROM?.trim()&&(p==='brevo'?!!env.BREVO_API_KEY?.trim()&&env.BREVO_API_KEY.trim()!=='0000000000':p==='resend'?!!env.RESEND_API_KEY?.trim()&&env.RESEND_API_KEY.trim()!=='0000000000':false);}
 export async function sendTransactional(mail:Mail,eventId:string,env:Env=process.env,fetcher:typeof fetch=fetch):Promise<Response>{
+ if(env.PT_PRIVATE_PREVIEW==='true'||env.VERCEL_ENV==='preview')throw Error('Email disabled in private preview');
  if(!mailConfigured(env))throw Error('Email provider not configured');
  const provider=mailProvider(env), from=mail.from.trim();
  if(from!==env.NOTIFICATION_FROM?.trim()||!mail.to.length||mail.to.some(x=>!/^\S+@[^\s@]+\.[^\s@]+$/.test(x)))throw Error('Invalid sender or recipient');

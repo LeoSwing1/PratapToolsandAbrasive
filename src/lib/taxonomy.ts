@@ -1,0 +1,3 @@
+import 'server-only';import {db} from './db';import {visibleTaxonomy,emptyTaxonomy,type Brand,type Category} from './discovery-core';
+export async function allTaxonomy(){const d=db();const [b,c]=await Promise.all([d.from('shop_brands').select('id,name,slug,logo_url,active,display_order').order('display_order').order('name'),d.from('shop_categories').select('id,name,slug,parent_id,active,display_order').order('display_order').order('name')]);if(b.error||c.error)throw Error('Taxonomy unavailable');return {brands:(b.data??[]) as Brand[],categories:(c.data??[]) as Category[]};}
+export async function taxonomy(){try{const t=await allTaxonomy();return visibleTaxonomy(t.brands,t.categories)}catch{return emptyTaxonomy;}}

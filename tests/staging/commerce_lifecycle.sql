@@ -1,6 +1,7 @@
 -- STAGING ONLY. SQL Editor / psql as migration owner. All data changes roll back.
 -- This tests actual database functions with synthetic identifiers, never provider APIs.
 begin;
+update print_policy set mode='legacy' where id;
 do $$
 declare cid uuid:=gen_random_uuid(); rid uuid:=gen_random_uuid(); pid uuid; rev uuid; r jsonb; r2 jsonb; oid uuid; pincode_test text:='999998'; inv text; before_stock integer; claim print_jobs%rowtype; hash text:=repeat('a',64); test_details jsonb; a uuid; prepaid_oid uuid; prepaid_cid uuid:=gen_random_uuid(); prepaid_rev uuid; gid text:='stage_order_'||gen_random_uuid()::text; payid text:='stage_payment_'||gen_random_uuid()::text; begin
  if exists(select 1 from delivery_zones where pincode=pincode_test) or exists(select 1 from billing_destinations where pincode=pincode_test) then raise exception 'Test pincode occupied: use dedicated staging database'; end if;

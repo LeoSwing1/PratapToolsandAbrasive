@@ -1,0 +1,13 @@
+# Catalogue update — 10 December 2026
+
+Input: `Pratap_Tools_Updated_Master_Catalogue(1).zip`; baseline: `Pratap-Tools-Master-Client-Preview.zip`.
+
+- All 169 candidate keys and all 169 proposed SKUs match the previous master, exactly. The incoming mapped key is retained as `mapped_catalogue_key`; the original key remains `catalogue_key`, used by existing `catalogue_reviews` records. No database writes are needed to change review reference labels.
+- Seven brand groups: Bosch 45, Eastman 33, Eibenstock 22, Endico 22, Makita 26, Stellar 8, Turtle 13. INGCO remains an independent navigation brand with no source candidates. Stellar mapping is supplied by the updated handover, not independently validated against the underlying sheet. All 76 formerly unidentified candidates still require exact brand/model verification. Existing Owner product or brand activation decisions are not modified.
+- All 197 source rows preserved. All 17 original photos/PDFs compared byte-for-byte against the baseline and incoming ZIP. The newly received consolidated files, original catalogue files and seven brand lists are preserved under `private-catalogue/received-2026-12-10/`. The previous review version is archived separately. Only `private-catalogue/catalogue.json` is active in the review desk. No alternate import source or extra product records were introduced.
+- 12 dealer price references, 9 MRP references and 12 GST references, all unchanged. Zero approved selling prices, HSN, stock, packed weight and dimensions. All 169 records remain unpublished draft references. No actual inventory or approved imagery inferred.
+- Updated mapping CSV and source rows available in private-catalogue. The owner review page displays original brand, stable key, mapped key and basis for mapping. No production importer changes or automatic inserts. Existing SKU conflict checks remain enabled.
+- Existing migrations 001–043 preserved byte-for-byte; no additional migration. No credentials, data, remote uploads or deployments changed. For local review, restart the app. If PT_CATALOGUE_STORAGE_PREFIX is configured, the hosted/private-storage reader continues to use that version until the approved new version is uploaded and the prefix updated. Follow docs/client-preview/PREVIEW_DEPLOYMENT.md using a separate authorized staging environment. Do not commit private files to Git.
+
+## Verification
+223/223 Node tests passed (220 existing plus three new catalogue regression tests, with the prior classification expectation updated). Source and archive verification performed offline. No live database duplicate query, full Next.js build, provider call, image-to-model verification or publication performed. The archive contains confidential client material; keep it private.

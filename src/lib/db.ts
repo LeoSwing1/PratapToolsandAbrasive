@@ -7,4 +7,7 @@ function serverKey(){return process.env.SUPABASE_SERVICE_ROLE_KEY?.trim()||proce
 export function databaseConfigured(){return authConfigured()&&!!serverKey()}
 export function db(){ const url=process.env.NEXT_PUBLIC_SUPABASE_URL?.trim(), key=serverKey(); if(!url||!key) throw new Error('Database not configured'); return createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false}}); }
 export async function session(){ if(!authConfigured())throw new Error("Authentication service not configured");const jar=await cookies(); return createServerClient(process.env.NEXT_PUBLIC_SUPABASE_URL!.trim(),(process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim()||process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY?.trim())!,{cookies:{getAll:()=>jar.getAll(),setAll:(items: {name:string;value:string;options:CookieOptions}[])=>{try{items.forEach(({name,value,options})=>jar.set(name,value,options))}catch{}}}}); }
-export async function admin(){if(!databaseConfigured())return false;try{const auth=await session();const {data:{user}}=await auth.auth.getUser();if(!user)return false;const {data}=await db().from('admins').select('user_id').eq('user_id',user.id).maybeSingle();return !!data;}catch{return false}}
+export async function admin(){if(!databaseConfigured())return false;try{const auth=await session();const {data:{user}}=await auth.auth.getUser();if(!user)return false;return await hasOwnerAccess(user.id);}catch{return false}}
+
+// Only call with a user ID returned by verified Supabase authentication.
+export async function hasOwnerAccess(userId:string){const {data,error}=await db().from('admins').select('user_id').eq('user_id',userId).maybeSingle();if(error)throw Error('Owner permissions unavailable');return !!data;}

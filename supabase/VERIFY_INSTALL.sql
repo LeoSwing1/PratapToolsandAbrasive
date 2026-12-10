@@ -41,3 +41,12 @@ select to_regclass('public.staff_stock_requests') as stock_requests,
  has_function_privilege('service_role','public.department_queue(uuid,text,uuid)','EXECUTE') as server_queue;
 
 select to_regclass('public.training_runs') as training_runs,to_regclass('public.training_events') as training_events,to_regprocedure('public.owner_staff_directory(uuid)') as employee_directory;
+
+-- Merchant profile: expect table present, direct access false, service role true.
+select to_regclass('public.merchant_profile') as merchant_profile, has_table_privilege('authenticated','public.merchant_profile','SELECT') as direct_customer_profile, has_function_privilege('service_role','public.save_merchant_profile(uuid,text,text,text,text,text,text,boolean,boolean,boolean)','EXECUTE') as server_profile_write;
+
+-- FIFO inventory: tables present, client cost reads denied, service-role reporting available.
+select to_regclass('public.inventory_lots') as fifo_lots,to_regclass('public.inventory_lot_movements') as fifo_movements,
+ has_table_privilege('anon','public.inventory_lots','SELECT') as anonymous_cost_read,
+ has_table_privilege('authenticated','public.inventory_lot_movements','SELECT') as customer_cost_read,
+ has_function_privilege('service_role','public.inventory_order_costs(uuid,date,date)','EXECUTE') as server_cost_report;

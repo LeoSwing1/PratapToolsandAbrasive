@@ -1,0 +1,12 @@
+# Copy privately to .env.station. Do not commit the actual station config.
+PT_APP_ORIGIN=https://YOUR_AUTHORIZED_APP_HOST
+PT_STATION_ID=dispatch
+PT_PRINT_AGENT_TOKEN=
+PT_REGISTERED_STATION=true
+# Install a trusted current SumatraPDF release supporting the documented print settings.
+PT_SUMATRA_EXE=C:/Program Files/SumatraPDF/SumatraPDF.exe
+# Exact HTTPS host(s) observed in authorized genuine Shiprocket label URLs, comma separated.
+PT_LABEL_HOSTS=
+# Legacy mode only; managed routing uses approved database profiles.
+PT_INVOICE_PRINTER=
+PT_LABEL_PRINTER=

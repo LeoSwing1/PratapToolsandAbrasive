@@ -12,9 +12,12 @@ import {processReverseShipment,trackReverseShipment} from './reverse-shipping';
 import {processCartReminder,processOwnerWhatsApp,processCustomerWhatsApp} from './communication-worker';
 import {autoFulfillNext} from './fulfillment';
 import {executeStep,summarizeSteps,rotateTasks,type StepRecord} from './automation-core';
+import {sendPrintHealth} from './print-health';
+import {sendInventoryHourly} from './inventory-hourly';
 import {sendOwnerDailyReport} from './owner-digest';
 import {automationPrerequisites} from './automation-readiness';
 export async function runAutomation(){
+ if(process.env.PT_PRIVATE_PREVIEW==='true'||process.env.VERCEL_ENV==='preview')return {status:'disabled'};
  const d=db(), rid=await checked(d.rpc('automation_start'));if(!rid)return {status:'busy'};
  const steps:StepRecord[]=[];
  const deadline=Date.now()+15000;
@@ -67,6 +70,8 @@ export async function runAutomation(){
  {name:'owner-daily-report',fn:()=>sendOwnerDailyReport()},
  {name:'customer-whatsapp',fn:()=>processCustomerWhatsApp()},
  {name:'settlement-allocation',fn:()=>checked(d.rpc('match_settlement_batches'))},
+ {name:'inventory-hourly',fn:()=>sendInventoryHourly()},
+ {name:'print-health',fn:()=>sendPrintHealth()},
  {name:'credit-note-drafts',fn:()=>checked(d.rpc('prepare_credit_notes'))},
  ];
  for(const task of rotateTasks(tasks,lane))await step(task.name,task.fn);

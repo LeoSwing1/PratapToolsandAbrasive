@@ -2,6 +2,7 @@ import {ask} from './terminal-input.mjs';
 import {config,request} from './supabase-admin.mjs';
 import {providerHealth} from '../src/lib/provider-health.ts';
 try{
+ if(process.env.PT_PRIVATE_PREVIEW==='true'||process.env.VERCEL_ENV==='preview')throw Error('Commerce activation disabled in private preview');
  const args=process.argv.slice(2);if(!args.includes('--confirm')||args.some(a=>!['--confirm','--prepaid','--fulfillment'].includes(a)))throw Error('Use only after completed staging acceptance: npm run commerce:activate -- --confirm [--prepaid] [--fulfillment]');
  const c=config(),prepaid=args.includes('--prepaid'),fulfillment=args.includes('--fulfillment');
  if(!process.env.CRON_SECRET||process.env.CRON_SECRET.length<32)throw Error('Configure a valid worker secret');

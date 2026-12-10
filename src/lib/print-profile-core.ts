@@ -1,0 +1,6 @@
+export const printModes=['label-only','standard','advanced'] as const;
+export const manufacturers=['HP','Canon','Epson','Brother','Samsung','Zebra','TSC','TVS Electronics','Honeywell','Xprinter','Rongta','HPRT','Godex','Argox','Citizen','Bixolon','Retsol','Generic','Custom'] as const;
+export const connections=['USB','Ethernet','Wi-Fi','Windows shared','Bluetooth','IPP via OS','Other'] as const;
+export const paperPresets:Record<string,readonly [number,number]>={'4x6':[101.6,152.4],'100x150':[100,150],'100x100':[100,100],'75x100':[75,100],'50x100':[50,100],'50x75':[50,75],'50x50':[50,50],A3:[297,420],A4:[210,297],A5:[148,210],Letter:[215.9,279.4],Legal:[215.9,355.6]};
+export function paperFor(kind:'label'|'invoice',preset:string,customW:number,customH:number){const dim=preset==='custom'?[customW,customH]:paperPresets[preset];if(!dim||!dim.every(x=>Number.isFinite(x)&&Math.abs(Math.round(x*100)-x*100)<1e-7))throw Error('Choose valid paper dimensions to two decimal places');const [w,h]=dim;if(kind==='invoice'&&(w!==210||h!==297))throw Error('The statutory invoice layout is currently A4.');if(kind==='label'&&(w<50||w>210||h<50||h>297))throw Error('Unsupported automatic label dimensions');return {w,h};}
+export function canAutoPrint(mode:string,kind:string){return kind==='label'||kind==='invoice'&&['legacy','standard','advanced'].includes(mode);}

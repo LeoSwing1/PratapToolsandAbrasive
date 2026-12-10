@@ -1,0 +1,3 @@
+import {catalogue} from '../../lib/storefront';import {taxonomy} from '../../lib/taxonomy';import CompareProducts from './compare-products';
+export const dynamic='force-dynamic';export const metadata={title:'Compare power tools | Pratap Tools'};
+export default async function Page({searchParams}:{searchParams:Promise<{id?:string}>}){const {id}=await searchParams;const [result,t]=await Promise.all([catalogue().then(products=>({products,unavailable:false})).catch(()=>({products:[],unavailable:true})),taxonomy()]);return <CompareProducts products={result.products} taxonomy={t} initialId={id??''} unavailable={result.unavailable}/>;}

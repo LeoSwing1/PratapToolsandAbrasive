@@ -1,22 +1,35 @@
-# Environment files
-.env
-.env.*
-
-# Dependencies
 node_modules/
-
-# Next.js
 .next/
-out/
-*.tsbuildinfo
+.env*
 
-# Certificates
-*.crt
+print-agent/.env.station
+
+# Actual client-provided seed files and database certificate/backup material
+seed-data/catalogue.csv
+seed-data/delivery.csv
+seed-data/commerce.json
+*.backup
+*.dump
 *.pem
 *.key
 
-# Deployment
+# Local SSL certificates, build artifacts and logs
+*.crt
+*.pfx
+*.p12
+*.tsbuildinfo
 .vercel/
-
-# Logs
+out/
 *.log
+
+# Confidential client catalogue references; never deploy as public assets
+private-catalogue/
+
+# Private merchant commissioning material, never commit
+private-merchant/
+
+# Short-lived Cashfree sandbox launcher (contains a sandbox session)
+cashfree-sandbox-launcher.html
+
+# Local browser visual evidence
+visual-results/

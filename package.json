@@ -1,6 +1,6 @@
 {
   "name": "pratap-tools",
-  "version": "1.0.0-master.5",
+  "version": "1.0.0-master.14",
   "private": true,
   "scripts": {
     "dev": "next dev",
@@ -27,7 +27,14 @@
     "verify:pdf": "node --experimental-strip-types scripts/verify-pdf.mjs",
     "verify:staging": "node scripts/verify-staging.mjs",
     "automation:configure": "node --env-file=.env.local --experimental-strip-types scripts/configure-automation.mjs",
-    "test:workflow": "node --experimental-strip-types --test tests/department-workflow.test.mjs tests/employee-training.test.mjs tests/single-operations.test.mjs"
+    "test:workflow": "node --experimental-strip-types --test tests/department-workflow.test.mjs tests/employee-training.test.mjs tests/single-operations.test.mjs tests/automatic-training.test.mjs",
+    "verify:local": "node --env-file=.env.local scripts/verify-training-local.mjs",
+    "cashfree:verify-sandbox": "node --env-file=.env.local --experimental-strip-types scripts/verify-cashfree-sandbox.mjs",
+    "catalogue:upload-private": "node --env-file=.env.local scripts/upload-private-catalogue.mjs",
+    "merchant:stage": "node --env-file=.env.local --experimental-strip-types scripts/stage-merchant.mjs",
+    "cashfree:sandbox": "node --env-file=.env.local --experimental-strip-types scripts/cashfree-sandbox.mjs",
+    "test:printing": "node --experimental-strip-types --test tests/execution.test.mjs tests/universal-printing.test.mjs",
+    "verify:visual": "node scripts/visual-regression.mjs"
   },
   "dependencies": {
     "next": "^16.0.0",

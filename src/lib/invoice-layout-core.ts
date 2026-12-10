@@ -1,0 +1,3 @@
+export const invoiceFormats=['A4','A5','58mm','80mm'] as const;
+export type InvoiceFormat=typeof invoiceFormats[number];
+export function invoiceLayout(format:InvoiceFormat){if(format==='A4')return {width:595.28,height:841.89,margin:48,bodyWidth:490,fontSize:11,lineHeight:17};if(format==='A5')return {width:148*72/25.4,height:210*72/25.4,margin:25,bodyWidth:148*72/25.4-50,fontSize:10,lineHeight:15};if(format==='58mm'||format==='80mm'){const w=(format==='58mm'?58:80)*72/25.4;return {width:w,height:200*72/25.4,margin:11.5,bodyWidth:w-23,fontSize:8,lineHeight:12};}throw Error('Unknown invoice format');}

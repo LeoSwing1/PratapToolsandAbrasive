@@ -1,0 +1,2 @@
+import {verifySandboxCashfree} from '../src/lib/cashfree-verification.ts';
+const [id,amount]=process.argv.slice(2);if(!id||!/^\d+$/.test(amount??'')){console.error('Usage: npm run cashfree:verify-sandbox -- ORDER_ID AMOUNT_IN_PAISE');process.exit(1);}try{const r=await verifySandboxCashfree(id,Number(amount));console.log('Cashfree sandbox evidence:',r.status);console.log('Read-only; no payment, database or fulfilment state changed.');}catch(e){console.error(e.message);process.exitCode=1;}

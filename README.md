@@ -1,3 +1,12 @@
+# Master project — Client catalogue review
+
+Client handover received 2026-12-09: 169 candidates / 197 source records. Open `/admin/catalogue/handover` as Owner after `npm run typecheck && npm run local:start`. No new migration; if earlier migrations 037–039 have not been applied, use `npm run db:migrate` once. Keep `.env.local` and SSL certificate.
+
+- `private-catalogue/` holds the supplied JSON and CSV references and original handover notes, excluded by `.gitignore`. Do not move these to `public/` or force-add them to Git. Source PDFs and screenshots remain in the client's original archive, not in this master. The review page is owner-only and requires this private directory on the server; it is not a public catalogue or a seed file.
+- Candidates are reviewed against all existing product rows (including drafts), using SKU and model/variant text matching. This is conservative heuristic screening, not proof of identity. Same-SKU creation is guarded atomically by existing `import_catalogue_drafts`; simultaneous submissions with different SKUs but identical model are not transactionally deduplicated. Resolve matches manually.
+- No source price is adopted as an online selling price. Enter approved GST-inclusive price, tax, HSN and counted opening stock explicitly. Unknown brands must be confirmed. Owner approval creates one unpublished draft via the existing audited stock import RPC. Product photos, structured specifications, warranty, measured package profiles and launch approvals still need owner review in the existing screens.
+- Private source information is not uploaded, deployed, or made public by this update. If deploying the review desk, provision the private file separately on the server. Do not publish products or activate checkout before real client approvals. No actual database writes were executed during development.
+
 # Pratap Tools — master project: departmental operations
 
 **Upgrade an existing installation:** stop app/worker, extract at root, preserve `.env.local`, CA certificate, seed data and uploads. Run `npm run db:migrate` (applies only new migration 037, no administrator recreation), `npm run typecheck`, `npm run local:start`. All previous 36 migrations remain unchanged. No new dependencies.
@@ -100,3 +109,50 @@ Migration 039 supersedes older staff permissions. It preserves identities and bu
 Set `PT_WORKFLOW_TEST_ENABLED=true` in `.env.local` and restart the development server. In a separate browser profile sign in with the owner account at `/admin/workflow-test` and the Operations account at `/staff/training`. Owner creates a COD or prepaid scenario, places the synthetic order, and advances eligible simulated automation. Operator measures, acknowledges test printing, confirms packing with dummy AWB, records handover, and requests a stock adjustment from the same login. Owner advances pickup/delivery and approves stock requests. Audit entries preserve the authenticated actor and specific task role. Wrong scans, stale updates and unauthorized owner actions are rejected. Test tables are isolated; no live provider calls, real stock changes or physical print actions. Dummy marker `0000000000` must not replace real credentials. Training is disabled in production.
 
 Offline: `npm run test:workflow` or `npm test`. Rollback-only SQL tests require a separate disposable Supabase staging project; they are not executed here. Full dependency-backed compilation, migration 039 and browser/provider testing remain to be verified locally.
+
+## Master development update — automatic isolated workflow testing
+
+This archive is cumulative. Extract into the existing project root; keep `.env.local`, your SSL certificate and existing database. No new migrations in this update (039 is still the latest). If 039 has not already been applied, run `npm run db:migrate` once. Do not repeat full setup.
+
+### Local test scheduler
+
+In `.env.local`, set `PT_WORKFLOW_TEST_ENABLED=true` and `PT_TRAINING_AUTO_ENABLED=true`. Keep `APP_ORIGIN=http://localhost:3000` and the existing `CRON_SECRET`. Start with `npm run typecheck` then `npm run local:start`. The dedicated training scheduler is started only for explicitly opted-in local development. It checks active synthetic scenarios every five seconds, advancing at most one provider transition per scenario each cycle. The UI may refresh more slowly; use Refresh queue as needed. It cannot run in production or contact external providers. `0000000000` is internal to the simulation, never a live credential.
+
+1. Owner: create COD or prepaid scenario in `/admin/workflow-test`, then place the test order.
+2. Operations: use another browser profile to sign into `/staff`, then `/staff/training`.
+3. Prepaid capture is simulated automatically; measure the parcel when confirmed.
+4. The test worker simulates invoice/AWB preparation; download the TEST ONLY document, acknowledge simulated printing, scan the test AWB and confirm packing.
+5. The worker simulates pickup/manifest; record courier handover with the matching test AWB. Delivery is simulated automatically.
+6. Submit stock adjustment and approve as owner. Review the owner audit. Worker actions record the scenario creator as authorizing owner and `worker` as actor role, not a human click. Compare-and-swap rejects stale commits. A revoked scenario creator's authorization blocks automatic progress.
+
+Run `npm run verify:local` from a second CMD while the development server runs. This probes only local HTTP routes and rejects anonymous worker/document access; it does not prove employee authentication or live payment/shipping. Run `npm run test:workflow` for offline role and transition tests. Disable both test flags before production. Existing live worker is still separate and all real operations retain their existing approval and provider gates.
+
+Owner and Operations sign-in now check permissions using the user returned by Supabase's successful password authentication, rather than immediately re-reading the new session cookies. Owner login distinguishes permission rejection and service failure from credential rejection. The existing role checks still apply on every protected workspace. Git ignores `.env.example` as requested, along with local certificates; the distributed ZIP still includes the blank reference template. If previously tracked, use `git rm --cached --ignore-unmatch .env.example` and commit the ignore change.
+
+## Client requirements phase (master.8)
+
+See `CLIENT_REQUIREMENTS.md`, `CATALOGUE_MAPPING.md`, `TESTING_REPORT.md` for acceptance, confirmed scope, and verification limitations. This version extends the previous master without changing migrations 001–039. New migrations: 040 (taxonomy, review workflow, confidential pricing and specification images), 041 (business GST recipient checkout). No environment credential changes.
+
+Existing installations: stop server/worker, preserve `.env.local` and CA cert, extract into project root, run `npm run db:migrate` (only unapplied migrations), then `npm run typecheck`, `npm test`, `npm run verify:pdf`, `npm run build` and `npm run local:start` as needed. No full setup or reset. Keep catalogue source files and private price references local/owner-only; they are deliberately gitignored. Do not publish or activate checkout without real approved products and settings. Owner brand/category studio: `/admin/taxonomy`; price management: `/admin/pricing`; source approval desk: `/admin/catalogue/handover`. Business GST requires same approved billing/delivery state and checksum-valid approved seller/recipient GSTIN; external verification and cross-state bill-to/ship-to policy pending. Test actual providers separately.
+
+## Master.9 — Advanced operations increment
+See `docs/advanced-operations/REQUIREMENT_AUDIT.md` for the full 25-section status, not a claim of complete acceptance. Apply only migration 042 with `npm run db:migrate`, then `npm run typecheck && npm run local:start`. Preserve `.env.local`, SSL certificate and database. New owner routes: `/admin/print-centre`, `/admin/pricing`, `/admin/fulfillment`, `/admin/communications`. Registered printer migration requires actual station commissioning; existing shared-token mode still works while registry empty. Opt in to hourly reminders with `OWNER_INVENTORY_HOURLY_ENABLED=true` and existing owner email configuration. Cashfree checker is sandbox read-only, not a checkout replacement. FIFO/POS/batch COGS remain pending. No live transactions performed. Documentation and commissioning checklist under `docs/advanced-operations/`.
+
+## Master 1.0.0-master.10 — client preview continuation
+See `docs/client-preview/ACCEPTANCE_REPORT.md` for all 22 requirements and `docs/client-preview/PREVIEW_DEPLOYMENT.md` for safe Windows/Vercel commissioning. New receipt journal, offline pricing, thresholds and private source bucket require migration 043. These do not implement FIFO/COGS or POS. Owner review and product comparison use the same centralized catalogue. No new deployment yet. Preserve .env.local and all applied migrations. No full setup required.
+
+## 10 December catalogue handover update
+Latest supplied catalogue integrated into the private review desk, including eight Stellar candidates. All review keys, SKU proposals and 43 migrations preserved. See `docs/catalogue-update/UPDATE_REPORT.md`. No new migration or full setup for this update if schema 043 already applied. If private storage is configured, upload the approved new version and update the storage prefix per the deployment guide; local file changes alone do not change hosted catalogue data.
+
+## Merchant profile and provider onboarding
+This master adds migration 044 and the Owner-only `/admin/merchant` workspace. After staging verification run `npm run db:migrate` and then `npm run merchant:stage` to review and stage the local certificate-derived GST identity. This command authenticates the Owner and will not overwrite a different approved billing identity. The PAN-specific name remains private and separate; the surname discrepancy is informational only. No provider KYC is deemed verified or activated. See `docs/merchant-readiness/IMPLEMENTATION.md`. Do not commit `private-merchant/` or the master archive.
+
+## Master.12 — transactional foundation
+
+This update adds migration 045, receipt-linked FIFO lot tracking, a private order-cost evidence report, a retail quotation workspace and local-only Cashfree sandbox operations. See `docs/transaction-phase/CHANGELOG.md`, `TESTING.md` and `CASHFREE_SANDBOX.md`. POS sale completion and production Cashfree are not enabled. Do not apply migration 045 to the live database until a separate staging project has passed the rollback-only tests. Existing opening inventory is carried forward with unknown costs. Never use current prices to invent historical profit. Preserve `.env.local` and the SSL certificate; no full setup.
+
+## Universal printing & digital billing (master.13)
+Owner: `/admin/print-centre/profiles` extends the existing Print Centre. After staging migration 046, register and commission a station, select A (one AWB label printer, digital invoice), B (label + A4), or C (multiple commissioned label/A4 stations). Existing mode preserved until explicitly changed. The agent records per-claim routing and submission checksum; actual paper inspection remains manual. See `docs/universal-printing/COMMISSIONING.md` for Windows setup, hardware caveats and remaining requirements. `npm run test:printing` runs offline focused tests. No repeated full setup; preserve `.env.local`, SSL certificate and prior migrations. `npm run db:migrate` after staging verification. Full build/PDF/live validation and raw protocols are pending.
+
+## Approved marketplace storefront
+The supplied reference is now the locked visual target. See `docs/approved-storefront/` for the full requirements, visual spec, asset manifest, acceptance audit and test report. Apply migration 047 only after staging verification. Use `/admin/marketplace` for motion, privacy-safe activity and optional sections, `/admin/campaigns` for scheduled banners. Preserve existing `.env.local`, database certificate and local-only `private-merchant/gst-profile.json` (intentionally excluded from this archive). Do not run setup again. Full production compilation and provider commissioning remain mandatory before launch.

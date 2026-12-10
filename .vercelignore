@@ -1,0 +1,15 @@
+private-merchant/
+private-catalogue/
+.env*
+*.crt
+*.pem
+*.key
+*.pfx
+*.p12
+
+# Short-lived Cashfree sandbox launcher (contains a sandbox session)
+cashfree-sandbox-launcher.html
+
+visual-results/
+
+docs/approved-storefront/approved-reference.png

@@ -2,7 +2,7 @@
 -- Run once. No business data, products, admin accounts, approved prices or credentials are invented.
 begin;
 set local search_path=public;
-do $$ declare t text; begin foreach t in array array['admins','products','orders','order_items','jobs','delivery_zones','carts','order_documents','payment_events','commerce_settings','shipments','shipment_packages','billing_settings','invoice_counters','invoices','print_jobs','payment_reviews','operation_signals','storefront_content','stock_adjustments','product_reviews','automation_settings','fulfillment_approvals','automation_runs','automation_audit','billing_destinations','owner_alerts','payment_reconciliation','finance_entries','return_requests','refund_jobs','commerce_audit','shipment_status_events','operations_lane','fulfillment_rules','fulfillment_checks','catalogue_signals','customer_carts','customer_sync_signals','storefront_campaigns','category_artwork','customer_wishlist','customer_addresses','business_pages','newsletter_subscriptions','customer_content_audit','coupons','bank_statement_lines','staff_access','cart_reminder_preferences','cart_reminder_jobs','owner_whatsapp_jobs','reverse_shipments','owner_daily_reports','customer_whatsapp_preferences','customer_whatsapp_jobs','mixed_package_profiles','bank_settlement_batches','bank_settlement_allocations','credit_notes','credit_note_counters','staff_stock_requests','training_runs','training_events'] loop if to_regclass('public.'||t) is not null then raise exception 'Pratap Tools table already exists: %. Use incremental migrations instead.',t; end if; end loop; end $$;
+do $$ declare t text; begin foreach t in array array['admins','products','orders','order_items','jobs','delivery_zones','carts','order_documents','payment_events','commerce_settings','shipments','shipment_packages','billing_settings','invoice_counters','invoices','print_jobs','payment_reviews','operation_signals','storefront_content','stock_adjustments','product_reviews','automation_settings','fulfillment_approvals','automation_runs','automation_audit','billing_destinations','owner_alerts','payment_reconciliation','finance_entries','return_requests','refund_jobs','commerce_audit','shipment_status_events','operations_lane','fulfillment_rules','fulfillment_checks','catalogue_signals','customer_carts','customer_sync_signals','storefront_campaigns','category_artwork','customer_wishlist','customer_addresses','business_pages','newsletter_subscriptions','customer_content_audit','coupons','bank_statement_lines','staff_access','cart_reminder_preferences','cart_reminder_jobs','owner_whatsapp_jobs','reverse_shipments','owner_daily_reports','customer_whatsapp_preferences','customer_whatsapp_jobs','mixed_package_profiles','bank_settlement_batches','bank_settlement_allocations','credit_notes','credit_note_counters','staff_stock_requests','training_runs','training_events','shop_brands','shop_categories','catalogue_reviews','product_costs','pricing_audit','print_devices','inventory_hourly_reports','courier_preference','stock_receipts','stock_receipt_costs','stock_thresholds','offline_prices','merchant_profile','merchant_provider_review','merchant_review_audit','inventory_lots','inventory_lot_movements','print_policy','printer_profiles','print_submission_attempts','print_health_reports','marketplace_settings'] loop if to_regclass('public.'||t) is not null then raise exception 'Pratap Tools table already exists: %. Use incremental migrations instead.',t; end if; end loop; end $$;
 
 -- ===== 001_foundation.sql =====
 create table public.admins(user_id uuid primary key references auth.users(id) on delete cascade);
@@ -1575,5 +1575,641 @@ create or replace function public.training_authorize(who uuid,role_name text) re
  else raise exception 'Forbidden';end if;
 end $$;
 notify pgrst,'reload schema';
+
+-- ===== 040_client_catalogue_controls.sql =====
+-- Explicit owner-approved taxonomy. No inferred brands or product rows.
+create table public.shop_brands(id uuid primary key default gen_random_uuid(),name text not null check(length(trim(name)) between 1 and 100),slug text not null unique check(slug ~ '^[a-z0-9]+(-[a-z0-9]+)*$'),logo_url text not null default '' check(logo_url='' or logo_url ~ '^https://'),active boolean not null default false,display_order integer not null default 0);
+create unique index shop_brands_name_idx on shop_brands(lower(trim(name)));
+create table public.shop_categories(id uuid primary key default gen_random_uuid(),parent_id uuid references shop_categories(id),name text not null check(length(trim(name)) between 1 and 100),slug text not null unique check(slug ~ '^[a-z0-9]+(-[a-z0-9]+)*$'),active boolean not null default false,display_order integer not null default 0,check(parent_id is distinct from id));
+create function public.validate_shop_category() returns trigger language plpgsql set search_path=public as $$
+declare ancestor uuid:=new.parent_id; depth integer:=0; begin
+ perform pg_advisory_xact_lock(hashtext('shop_category_tree'));
+ -- Keep two levels, preventing cycles and orphaned grandchildren.
+ if ancestor is not null then
+ if exists(select 1 from shop_categories where parent_id=new.id) then raise exception 'Parent has children';end if;
+ if not exists(select 1 from shop_categories where id=ancestor and parent_id is null) then raise exception 'Choose a root category';end if;
+ end if;return new;end $$;
+create trigger shop_category_tree before insert or update on shop_categories for each row execute function validate_shop_category();
+alter table public.products add column brand_id uuid references shop_brands(id),add column category_id uuid references shop_categories(id),add column model_number text not null default '' check(length(model_number)<=150),add column owner_featured boolean not null default false,add column specification_images text[] not null default '{}' check(cardinality(specification_images)<=8);
+create index products_brand_idx on products(brand_id) where active;
+create index products_shop_category_idx on products(category_id) where active;
+create table public.catalogue_reviews(candidate_key text primary key check(length(candidate_key) between 1 and 250),stage text not null check(stage in ('catalogue_reference','awaiting_selection','client_selected','awaiting_pricing','awaiting_inventory','awaiting_tax_shipping','ready_for_approval','published','archived')),product_id uuid unique references products(id),notes text not null default '' check(length(notes)<=2000),updated_by uuid not null,updated_at timestamptz not null default now());
+create table public.product_costs(product_id uuid primary key references products(id),purchase_paise bigint not null check(purchase_paise>=0),gateway_paise bigint not null check(gateway_paise>=0),shipping_paise bigint not null check(shipping_paise>=0),cod_paise bigint not null check(cod_paise>=0),packaging_paise bigint not null check(packaging_paise>=0),updated_at timestamptz not null default now());
+create table public.pricing_audit(id uuid primary key default gen_random_uuid(),product_id uuid not null references products(id),actor uuid not null,before_values jsonb not null,after_values jsonb not null,reason text not null,created_at timestamptz not null default now());
+do $$ declare t text;begin foreach t in array array['shop_brands','shop_categories','catalogue_reviews','product_costs','pricing_audit'] loop execute format('alter table %I enable row level security',t);execute format('revoke all on %I from public,anon,authenticated',t);execute format('grant select,insert,update,delete on %I to service_role',t);end loop;end $$;
+create trigger shop_brand_signal after insert or update or delete on shop_brands for each statement execute function signal_catalogue();
+create trigger shop_category_signal after insert or update or delete on shop_categories for each statement execute function signal_catalogue();
+-- One audited pricing transaction. Never import or overwrite inventory through pricing.
+create function public.owner_update_prices(rows jsonb,who uuid,why text) returns integer language plpgsql set search_path=public as $$
+declare r jsonb;p products%rowtype;old_cost jsonb;new_cost jsonb;pid uuid;n integer:=0;price bigint;mrp bigint;begin
+ if not exists(select 1 from admins where user_id=who) or length(trim(coalesce(why,''))) not between 3 and 300 then raise exception 'Forbidden or missing reason';end if;
+ if jsonb_typeof(rows)<>'array' or jsonb_array_length(rows) not between 1 and 500 then raise exception 'Invalid price batch';end if;
+ if (select count(distinct x->>'id') from jsonb_array_elements(rows) x)<>jsonb_array_length(rows) then raise exception 'Duplicate product';end if;
+ for r in select value from jsonb_array_elements(rows) order by value->>'id' loop
+ pid:=(r->>'id')::uuid;select * into p from products where id=pid for update;if not found then raise exception 'Product missing';end if;
+ if p.price_paise is distinct from (r->>'expected_price')::bigint or p.gst_bps is distinct from (r->>'expected_gst')::integer then raise exception 'Price changed; refresh preview';end if;
+ price:=(r->>'price_paise')::bigint;mrp:=(r->>'reference_mrp_paise')::bigint;
+ if price is null or price not between 1 and 100000000 or (mrp is not null and (mrp<price or mrp>100000000)) then raise exception 'Invalid selling price or MRP';end if;
+ select to_jsonb(c) into old_cost from product_costs c where product_id=pid;
+ insert into product_costs(product_id,purchase_paise,gateway_paise,shipping_paise,cod_paise,packaging_paise) values(pid,(r->>'purchase_paise')::bigint,(r->>'gateway_paise')::bigint,(r->>'shipping_paise')::bigint,(r->>'cod_paise')::bigint,(r->>'packaging_paise')::bigint) on conflict(product_id) do update set purchase_paise=excluded.purchase_paise,gateway_paise=excluded.gateway_paise,shipping_paise=excluded.shipping_paise,cod_paise=excluded.cod_paise,packaging_paise=excluded.packaging_paise,updated_at=now() returning to_jsonb(product_costs) into new_cost;
+ update products set price_paise=price,reference_mrp_paise=mrp where id=pid;
+ insert into pricing_audit(product_id,actor,before_values,after_values,reason) values(pid,who,jsonb_build_object('price',p.price_paise,'mrp',p.reference_mrp_paise,'costs',old_cost),jsonb_build_object('price',price,'mrp',mrp,'costs',new_cost),why);n:=n+1;
+ end loop;return n;end $$;
+revoke execute on function validate_shop_category(),owner_update_prices(jsonb,uuid,text) from public,anon,authenticated;
+grant execute on function owner_update_prices(jsonb,uuid,text) to service_role;
+
+-- Confirmed brand names are navigation metadata only, not stock or commercial records.
+insert into shop_brands(name,slug,active,display_order) values ('Bosch','bosch',true,10),('Makita','makita',true,20),('INGCO','ingco',true,30),('ENDICO','endico',false,40);
+-- General tools navigation headings are confirmed in the brief, not inventory claims. Other proposed categories start inactive.
+insert into shop_categories(name,slug,display_order) values ('Drills','drills',10),('Hammers','hammers',20),('Grinders','grinders',30),('Cutters','cutters',40),('Saws','saws',50),('Woodworking tools','woodworking-tools',60),('Welding equipment','welding-equipment',70),('Cleaning equipment','cleaning-equipment',80),('Automotive tools','automotive-tools',90),('Painting equipment','painting-equipment',100),('Accessories','accessories',110),('Spare parts','spare-parts',120);
+insert into shop_categories(parent_id,name,slug,display_order) select id,'Rotary hammers','rotary-hammers',10 from shop_categories where slug='hammers';
+insert into shop_categories(parent_id,name,slug,display_order) select id,'Demolition hammers','demolition-hammers',20 from shop_categories where slug='hammers';
+update shop_categories set active=true where slug in ('drills','hammers','grinders','cutters','saws','rotary-hammers','demolition-hammers');
+create function public.review_catalogue_batch(keys text[],next_stage text,who uuid,note text) returns integer language plpgsql set search_path=public as $$
+declare k text;n integer:=0;begin
+ if not exists(select 1 from admins where user_id=who) or cardinality(keys) not between 1 and 500 or next_stage not in ('catalogue_reference','awaiting_selection','client_selected','awaiting_pricing','awaiting_inventory','awaiting_tax_shipping','ready_for_approval','archived') then raise exception 'Invalid review action';end if;
+ for k in select distinct unnest(keys) order by 1 loop
+ insert into catalogue_reviews(candidate_key,stage,updated_by,notes) values(k,next_stage,who,coalesce(note,'')) on conflict(candidate_key) do update set stage=excluded.stage,updated_by=who,notes=excluded.notes,updated_at=now() where catalogue_reviews.product_id is null;
+ if not found then raise exception 'Linked products must be managed in the product catalogue';end if;n:=n+1;
+ end loop;return n;end $$;
+create function public.create_handover_product(candidate text,row_data jsonb,brand uuid,cat uuid,model text,who uuid) returns uuid language plpgsql set search_path=public as $$
+declare rv catalogue_reviews%rowtype;pid uuid;ca shop_categories%rowtype;parent_name text;begin
+ if not exists(select 1 from admins where user_id=who) then raise exception 'Forbidden';end if;
+ select * into rv from catalogue_reviews where candidate_key=candidate for update;
+ if not found or rv.product_id is not null or rv.stage not in ('client_selected','awaiting_pricing','awaiting_inventory','awaiting_tax_shipping','ready_for_approval') then raise exception 'Select this candidate first';end if;
+ if not exists(select 1 from shop_brands where id=brand) or length(trim(coalesce(model,''))) not between 1 and 150 then raise exception 'Confirmed brand/model required';end if;
+ select * into ca from shop_categories where id=cat;if not found then raise exception 'Approved category required';end if;
+ select name into parent_name from shop_categories where id=ca.parent_id;
+ lock table products in share row exclusive mode;
+ if exists(select 1 from products where brand_id=brand and regexp_replace(upper(model_number),'[^A-Z0-9]','','g')=regexp_replace(upper(model),'[^A-Z0-9]','','g')) then raise exception 'Existing model requires variant review';end if;
+ perform import_catalogue_drafts(jsonb_build_array(row_data||jsonb_build_object('category',coalesce(parent_name,ca.name))),who);
+ select id into pid from products where lower(sku)=lower(trim(row_data->>'sku'));
+ update products set brand_id=brand,category_id=cat,model_number=model,subcategory=case when ca.parent_id is null then '' else ca.name end where id=pid;
+ update catalogue_reviews set product_id=pid,stage='awaiting_tax_shipping',updated_by=who,updated_at=now() where candidate_key=candidate;return pid;end $$;
+-- Publication is explicit. Linked source candidates must have separately confirmed photo and shipping readiness.
+create function public.approve_handover_publication(pid uuid,who uuid) returns void language plpgsql set search_path=public as $$ begin
+ if not exists(select 1 from admins where user_id=who) then raise exception 'Forbidden';end if;
+ update catalogue_reviews set stage='ready_for_approval',updated_by=who,updated_at=now() where product_id=pid and stage in ('awaiting_tax_shipping','ready_for_approval','archived');if not found then raise exception 'No pending linked candidate';end if;end $$;
+create function public.guard_handover_publish() returns trigger language plpgsql set search_path=public as $$ declare rv catalogue_reviews%rowtype;begin
+ if new.active and not old.active then
+ select * into rv from catalogue_reviews where product_id=new.id for update;
+ if found then
+ if rv.stage<>'ready_for_approval' or new.price_paise<=0 or new.hsn is null or new.hsn !~ '^[0-9]{4,8}$' or coalesce(cardinality(new.gallery),0)=0 or not exists(select 1 from shop_brands where id=new.brand_id and active) or not exists(select 1 from shop_categories c where c.id=new.category_id and c.active and (c.parent_id is null or exists(select 1 from shop_categories p where p.id=c.parent_id and p.active))) then raise exception 'Catalogue approval, active taxonomy, tax, price and matched photographs required';end if;
+ update catalogue_reviews set stage='published',updated_at=now() where product_id=new.id;
+ end if;
+ elsif old.active and not new.active then update catalogue_reviews set stage='ready_for_approval',updated_at=now() where product_id=new.id and stage='published';end if;return new;end $$;
+create trigger handover_publication_guard before update of active on products for each row execute function guard_handover_publish();
+revoke execute on function review_catalogue_batch(text[],text,uuid,text),create_handover_product(text,jsonb,uuid,uuid,text,uuid),approve_handover_publication(uuid,uuid),guard_handover_publish() from public,anon,authenticated;
+grant execute on function review_catalogue_batch(text[],text,uuid,text),create_handover_product(text,jsonb,uuid,uuid,text,uuid),approve_handover_publication(uuid,uuid) to service_role;
+
+create function public.archive_handover_product(pid uuid,who uuid) returns void language plpgsql set search_path=public as $$ begin
+ if not exists(select 1 from admins where user_id=who) or not exists(select 1 from catalogue_reviews where product_id=pid) then raise exception 'Forbidden or unlinked product';end if;
+ update products set active=false where id=pid;
+ update catalogue_reviews set stage='archived',updated_by=who,updated_at=now() where product_id=pid;
+ end $$;
+create function public.append_specification_image(pid uuid,image_url text) returns boolean language plpgsql set search_path=public as $$ begin
+ if image_url is null or length(image_url)>2048 or image_url !~ '^https://' then raise exception 'Invalid specification image';end if;
+ update products set specification_images=array_append(specification_images,image_url) where id=pid and cardinality(specification_images)<8;return found;end $$;
+revoke execute on function archive_handover_product(uuid,uuid),append_specification_image(uuid,text) from public,anon,authenticated;
+grant execute on function archive_handover_product(uuid,uuid),append_specification_image(uuid,text) to service_role;
+
+-- ===== 041_business_gst_checkout.sql =====
+alter table public.orders add column gst_recipient jsonb;
+create function public.gstin_valid(v text) returns boolean language plpgsql immutable set search_path=public as $$
+declare a constant text:='0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ';i integer;n integer;s integer:=0;begin
+ if v is null or v !~ '^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$' then return false;end if;
+ for i in 1..14 loop n:=(strpos(a,substr(v,i,1))-1)*(case when i%2=1 then 1 else 2 end);s:=s+n/36+n%36;end loop;return substr(a,(36-s%36)%36+1,1)=right(v,1);end $$;
+-- Immutable recipient information attached in the same transaction as stock and order creation.
+-- This first implementation supports separate addresses within the same approved state;
+-- cross-state bill-to/ship-to requires a separately approved place-of-supply policy.
+create function public.place_order_v3(rid uuid,cid uuid,rev uuid,ihash text,details jsonb,method text,expected_total bigint,customer_id uuid,recipient jsonb) returns jsonb language plpgsql set search_path=public as $$
+declare r jsonb;oid uuid;old_recipient jsonb;bill billing_destinations%rowtype;ship billing_destinations%rowtype;begin
+ if recipient is not null and recipient<>'null'::jsonb then
+ if jsonb_typeof(recipient)<>'object' or not gstin_valid(recipient->>'gstin') or length(trim(coalesce(recipient->>'business_name',''))) not between 2 and 200 or length(trim(coalesce(recipient->>'address',''))) not between 8 and 500 or length(trim(coalesce(recipient->>'city',''))) not between 2 and 100 or length(trim(coalesce(recipient->>'state',''))) not between 2 and 100 or coalesce(recipient->>'pincode','') !~ '^[1-9][0-9]{5}$' then raise exception 'Invalid GST recipient';end if;
+ if not exists(select 1 from billing_settings where id and approved and fee_policy_approved and gstin_valid(gstin) and left(gstin,2)=state_code) then raise exception 'Billing not approved';end if;
+ select * into bill from billing_destinations where pincode=recipient->>'pincode' for share;if not found then raise exception 'Billing destination not approved';end if;
+ select * into ship from billing_destinations where pincode=details->>'pincode' for share;if not found then raise exception 'Delivery destination not approved';end if;
+ if bill.state_code<>left(recipient->>'gstin',2) or ship.state_code<>bill.state_code or lower(trim(bill.state_name))<>lower(trim(recipient->>'state')) or lower(trim(ship.state_name))<>lower(trim(details->>'state')) then raise exception 'GST destination requires review';end if;
+ recipient:=jsonb_build_object('gstin',recipient->>'gstin','business_name',recipient->>'business_name','address',recipient->>'address','city',recipient->>'city','state',recipient->>'state','pincode',recipient->>'pincode','state_code',bill.state_code,'verification','format_and_checksum_only');
+ else recipient:=null;end if;
+ r:=place_order_v2(rid,cid,rev,ihash,details,method,expected_total,customer_id);oid:=(r->>'id')::uuid;
+ select gst_recipient into old_recipient from orders where id=oid for update;
+ if old_recipient is not null and old_recipient is distinct from recipient then raise exception 'GST recipient conflict';end if;
+ if old_recipient is null and recipient is not null then
+ if exists(select 1 from invoices where order_id=oid) then raise exception 'Invoice already issued';end if;
+ update orders set gst_recipient=recipient where id=oid;
+ end if;return r;end $$;
+create function public.guard_gst_recipient() returns trigger language plpgsql set search_path=public as $$ begin if old.gst_recipient is not null and new.gst_recipient is distinct from old.gst_recipient then raise exception 'Historical GST recipient cannot change';end if;return new;end $$;
+create trigger gst_recipient_immutable before update of gst_recipient on orders for each row execute function guard_gst_recipient();
+-- The existing invoice RPC snapshots the entire order. Prevent manual overrides of a captured business destination.
+create function public.guard_gst_invoice() returns trigger language plpgsql set search_path=public as $$ declare r jsonb;begin select gst_recipient into r from orders where id=new.order_id;if r is not null and (new.snapshot->'order'->'gst_recipient' is distinct from r or new.snapshot->>'destination_code' is distinct from r->>'state_code') then raise exception 'Invoice destination differs from approved recipient snapshot';end if;return new;end $$;
+create trigger gst_invoice_guard before insert on invoices for each row execute function guard_gst_invoice();
+revoke execute on function gstin_valid(text),place_order_v3(uuid,uuid,uuid,text,jsonb,text,bigint,uuid,jsonb),guard_gst_recipient(),guard_gst_invoice() from public,anon,authenticated;
+grant execute on function place_order_v3(uuid,uuid,uuid,text,jsonb,text,bigint,uuid,jsonb) to service_role;
+
+-- ===== 042_print_devices_inventory_reminders.sql =====
+-- Additive commissioning controls. Existing invoice and label jobs are retained.
+create table public.print_devices (
+ station text primary key check(station ~ '^[a-zA-Z0-9_-]{1,64}$'),
+ token_hash text not null check(token_hash ~ '^[0-9a-f]{64}$'), enabled boolean not null default false,
+ manufacturer text not null default '', model text not null default '', connection text not null default 'USB' check(connection in ('USB','Ethernet','Wi-Fi','Bluetooth','Other')),
+ invoice_printer text not null default '', label_printer text not null default '',
+ last_seen timestamptz, installed_printers jsonb not null default '[]',
+ updated_at timestamptz not null default now()
+);
+create table public.inventory_hourly_reports (
+ hour_start timestamptz primary key, recipient text not null, sender text not null, snapshot jsonb not null,
+ status text not null check(status in ('running','accepted','review','retry')), attempts integer not null default 1,
+ next_attempt_at timestamptz not null default now(), provider_id text, error text, updated_at timestamptz not null default now()
+);
+create table public.courier_preference (id boolean primary key check(id), strategy text not null check(strategy in ('cheapest','fastest','balanced')), extra_paise_per_day integer not null check(extra_paise_per_day between 0 and 100000), updated_at timestamptz not null default now());
+insert into courier_preference values(true,'cheapest',0,now());
+do $$ declare t text;begin foreach t in array array['print_devices','inventory_hourly_reports','courier_preference'] loop execute format('alter table %I enable row level security',t);execute format('revoke all on %I from public,anon,authenticated',t);execute format('grant select,insert,update,delete on %I to service_role',t);end loop;end $$;
+-- Keep one statutory record/job per sale and document; reprints release the existing job only after explicit inspection.
+create function public.authorize_document_reprint(jid bigint,who uuid,why text) returns boolean language plpgsql set search_path=public as $$ begin
+ if not exists(select 1 from admins where user_id=who) or length(trim(coalesce(why,''))) not between 5 and 300 then raise exception 'Forbidden or missing reason';end if;
+ update print_jobs set status='ready',auto_eligible=true,claim_token=null,station=null,claimed_at=null,acknowledged_at=null,error=null where id=jid and status in ('submitted','review');
+ if not found then return false;end if;
+ insert into automation_audit(actor,action) values(who,'Authorized document reprint '||jid||': '||why);return true;
+end $$;
+-- Registered agents claim only documents assigned to a configured OS printer. No automatic reprint of expired claims.
+create function public.claim_registered_print_job(station_name text,credential_hash text) returns setof print_jobs language plpgsql set search_path=public as $$
+declare device print_devices%rowtype;begin
+ select * into device from print_devices where station=station_name and enabled and token_hash=credential_hash for update;
+ if not found then raise exception 'Unauthorized station';end if;
+ update print_jobs set status='review',error='Station acknowledgement missing; inspect printer before requeue' where status='claimed' and claimed_at<now()-interval '15 minutes';
+ return query update print_jobs p set status='claimed',station=station_name,claim_token=gen_random_uuid(),claimed_at=now(),error=null where p.id=(select q.id from print_jobs q where q.status='ready' and q.auto_eligible and (q.kind='invoice' and device.invoice_printer<>'' and exists(select 1 from invoices i where i.order_id=q.order_id) or q.kind='label' and device.label_printer<>'' and exists(select 1 from shipments s where s.order_id=q.order_id and s.awb is not null and s.label_url is not null)) order by q.created_at,q.id for update skip locked limit 1) returning p.*;
+end $$;
+create function public.claim_inventory_hourly_report(to_email text,from_email text) returns setof inventory_hourly_reports language plpgsql set search_path=public as $$
+declare h timestamptz:=date_trunc('hour',now(),'Asia/Kolkata'); s jsonb; previous_count bigint; issue_count bigint;begin
+ perform pg_advisory_xact_lock(hashtext('pt-inventory-hourly-report'));
+ update inventory_hourly_reports set status='review',error='Interrupted email; inspect provider',updated_at=now() where status='running' and updated_at<now()-interval '5 minutes';
+ if exists(select 1 from inventory_hourly_reports where status='running') then return;end if;
+ update inventory_hourly_reports set status='review',error='Retry window ended',updated_at=now() where status='retry' and hour_start<h;
+ return query update inventory_hourly_reports r set status='running',attempts=r.attempts+1,updated_at=now() where r.hour_start=h and r.status='retry' and r.next_attempt_at<=now() and r.attempts<3 and r.recipient=to_email and r.sender=from_email returning r.*;
+ if found then return;end if;
+ if exists(select 1 from inventory_hourly_reports where hour_start=h) then return;end if;
+ select coalesce((snapshot->>'issue_count')::bigint,0) into previous_count from inventory_hourly_reports where status='accepted' and recipient=to_email and sender=from_email order by hour_start desc limit 1;
+ select jsonb_build_object('issue_count',count(*) filter(where stock<=5 or hsn is null or hsn !~ '^[0-9]{4,8}$'),'low_stock',count(*) filter(where stock between 1 and 5),'out_of_stock',count(*) filter(where stock=0),'missing_hsn',count(*) filter(where hsn is null or hsn !~ '^[0-9]{4,8}$'),'items',(select coalesce(jsonb_agg(to_jsonb(i)),'[]'::jsonb) from (select sku,name,stock,(hsn is null or hsn !~ '^[0-9]{4,8}$') as missing_hsn from products where active and (stock<=5 or hsn is null or hsn !~ '^[0-9]{4,8}$') order by stock,sku limit 25)i)) into s from products where active;
+ issue_count:=(s->>'issue_count')::bigint;if issue_count=0 and coalesce(previous_count,0)=0 then return;end if;
+ return query insert into inventory_hourly_reports(hour_start,recipient,sender,snapshot,status) values(h,to_email,from_email,s,'running') returning *;
+end $$;
+alter table operations_lane drop constraint operations_lane_lane_check;
+alter table operations_lane add constraint operations_lane_lane_check check(lane between 0 and 21);
+create or replace function public.advance_operations_lane() returns int language sql set search_path=public as $$ update operations_lane set lane=(lane+1)%22 where id returning lane $$;
+revoke execute on function authorize_document_reprint(bigint,uuid,text),claim_registered_print_job(text,text),claim_inventory_hourly_report(text,text) from public,anon,authenticated;
+grant execute on function authorize_document_reprint(bigint,uuid,text),claim_registered_print_job(text,text),claim_inventory_hourly_report(text,text) to service_role;
+
+-- ===== 043_receiving_pricing_thresholds.sql =====
+-- Navigation metadata only. Do not change existing active flags or approved product classifications.
+insert into shop_brands(name,slug,active,display_order) values ('Eastman','eastman',true,50),('Turtle','turtle',true,60),('Eibenstock','eibenstock',true,70),('Stellar','stellar',true,80) on conflict do nothing;
+-- Receiving journal, NOT a FIFO remaining-quantity ledger. Existing products.stock stays authoritative.
+create table public.stock_receipts(id uuid primary key,product_id uuid not null references products(id),supplier text not null check(length(trim(supplier)) between 1 and 160),lot_reference text not null check(length(trim(lot_reference)) between 1 and 100),purchase_date date not null,quantity integer not null check(quantity between 1 and 100000),hsn text not null check(hsn ~ '^[0-9]{4,8}$'),gst_bps integer not null check(gst_bps between 0 and 10000),requested_by uuid not null references auth.users(id),status text not null default 'pending' check(status in ('pending','approved','rejected')),reviewed_by uuid references auth.users(id),reviewed_at timestamptz,created_at timestamptz not null default now(),unique(product_id,supplier,lot_reference));
+create table public.stock_receipt_costs(receipt_id uuid primary key references stock_receipts(id),unit_purchase_paise bigint not null check(unit_purchase_paise between 0 and 100000000),purchase_gst_bps integer not null check(purchase_gst_bps between 0 and 10000));
+create table public.stock_thresholds(product_id uuid primary key references products(id),low integer not null check(low between 1 and 1000000),critical integer not null check(critical between 0 and low),updated_by uuid not null references auth.users(id),updated_at timestamptz not null default now());
+create table public.offline_prices(product_id uuid primary key references products(id),price_paise bigint not null check(price_paise between 1 and 100000000),gst_bps integer not null check(gst_bps between 0 and 10000),updated_by uuid not null references auth.users(id),updated_at timestamptz not null default now());
+do $$ declare t text;begin foreach t in array array['stock_receipts','stock_receipt_costs','stock_thresholds','offline_prices'] loop execute format('alter table %I enable row level security',t);execute format('revoke all on %I from public,anon,authenticated',t);execute format('grant select,insert,update,delete on %I to service_role',t);end loop;end $$;
+create function public.request_stock_receipt(who uuid,rid uuid,pid uuid,supplier_name text,lot text,purchased date,qty integer) returns void language plpgsql set search_path=public as $$ declare p products%rowtype;begin
+ if not exists(select 1 from admins where user_id=who) then perform require_department(who,'stock');end if;
+ select * into p from products where id=pid for update;if not found or p.hsn is null or p.hsn !~ '^[0-9]{4,8}$' or purchased is null or purchased>(now() at time zone 'Asia/Kolkata')::date then raise exception 'Confirm product HSN and receipt date';end if;
+ insert into stock_receipts(id,product_id,supplier,lot_reference,purchase_date,quantity,hsn,gst_bps,requested_by) values(rid,pid,trim(supplier_name),trim(lot),purchased,qty,p.hsn,p.gst_bps,who);
+end $$;
+create function public.review_stock_receipt(who uuid,rid uuid,approve boolean,cost bigint,purchase_tax integer) returns void language plpgsql set search_path=public as $$ declare r stock_receipts%rowtype;p products%rowtype;begin
+ if not exists(select 1 from admins where user_id=who) then raise exception 'Forbidden';end if;
+ select * into r from stock_receipts where id=rid for update;if not found or r.status<>'pending' then raise exception 'Receipt not pending';end if;
+ if approve then
+ select * into p from products where id=r.product_id for update;if not found or p.hsn is distinct from r.hsn or p.gst_bps is distinct from r.gst_bps then raise exception 'Product tax classification changed; reject and resubmit';end if;
+ insert into stock_receipt_costs values(rid,cost,purchase_tax);
+ perform adjust_product_stock(r.product_id,r.quantity,'Approved receipt '||rid::text,who);
+ end if;
+ update stock_receipts set status=case when approve then 'approved' else 'rejected' end,reviewed_by=who,reviewed_at=now() where id=rid;
+ insert into commerce_audit(actor,action,detail) values(who,'stock_receipt_review',jsonb_build_object('receipt',rid,'approved',approve));
+end $$;
+create function public.save_stock_threshold(who uuid,pid uuid,low_qty integer,critical_qty integer) returns void language plpgsql set search_path=public as $$ begin
+ if not exists(select 1 from admins where user_id=who) then raise exception 'Forbidden';end if;
+ insert into stock_thresholds(product_id,low,critical,updated_by) values(pid,low_qty,critical_qty,who) on conflict(product_id) do update set low=excluded.low,critical=excluded.critical,updated_by=who,updated_at=now();end $$;
+create function public.save_offline_price(who uuid,pid uuid,expected_online bigint,expected_gst integer,offline_gross bigint,why text) returns void language plpgsql set search_path=public as $$ declare p products%rowtype; prior jsonb; after_row jsonb;begin
+ if not exists(select 1 from admins where user_id=who) or length(trim(coalesce(why,''))) not between 3 and 300 then raise exception 'Forbidden';end if;
+ select * into p from products where id=pid for update;if not found or p.price_paise is distinct from expected_online or p.gst_bps is distinct from expected_gst or (p.reference_mrp_paise is not null and offline_gross>p.reference_mrp_paise) then raise exception 'Price changed or exceeds MRP';end if;
+ select to_jsonb(o) into prior from offline_prices o where product_id=pid;
+ insert into offline_prices(product_id,price_paise,gst_bps,updated_by) values(pid,offline_gross,p.gst_bps,who) on conflict(product_id) do update set price_paise=excluded.price_paise,gst_bps=excluded.gst_bps,updated_by=who,updated_at=now() returning to_jsonb(offline_prices) into after_row;
+ insert into pricing_audit(product_id,actor,before_values,after_values,reason) values(pid,who,coalesce(prior,'{}'::jsonb),after_row,'Offline price: '||trim(why));end $$;
+revoke execute on function request_stock_receipt(uuid,uuid,uuid,text,text,date,integer),review_stock_receipt(uuid,uuid,boolean,bigint,integer),save_stock_threshold(uuid,uuid,integer,integer),save_offline_price(uuid,uuid,bigint,integer,bigint,text) from public,anon,authenticated;
+grant execute on function request_stock_receipt(uuid,uuid,uuid,text,text,date,integer),review_stock_receipt(uuid,uuid,boolean,bigint,integer),save_stock_threshold(uuid,uuid,integer,integer),save_offline_price(uuid,uuid,bigint,integer,bigint,text) to service_role;
+create or replace function public.claim_inventory_hourly_report(to_email text,from_email text) returns setof inventory_hourly_reports language plpgsql set search_path=public as $$
+declare h timestamptz:=date_trunc('hour',now(),'Asia/Kolkata'); s jsonb; previous_count bigint; issue_count bigint;begin
+ perform pg_advisory_xact_lock(hashtext('pt-inventory-hourly-report'));
+ update inventory_hourly_reports set status='review',error='Interrupted email; inspect provider',updated_at=now() where status='running' and updated_at<now()-interval '5 minutes';
+ if exists(select 1 from inventory_hourly_reports where status='running') then return;end if;
+ update inventory_hourly_reports set status='review',error='Retry window ended',updated_at=now() where status='retry' and hour_start<h;
+ return query update inventory_hourly_reports r set status='running',attempts=r.attempts+1,updated_at=now() where r.hour_start=h and r.status='retry' and r.next_attempt_at<=now() and r.attempts<3 and r.recipient=to_email and r.sender=from_email returning r.*;
+ if found then return;end if;
+ if exists(select 1 from inventory_hourly_reports where hour_start=h) then return;end if;
+ select coalesce((snapshot->>'issue_count')::bigint,0) into previous_count from inventory_hourly_reports where status='accepted' and recipient=to_email and sender=from_email order by hour_start desc limit 1;
+ with severity as (select p.sku,p.name,p.stock,(p.hsn is null or p.hsn !~ '^[0-9]{4,8}$') missing_hsn,case when p.stock=0 then 'out' when p.stock<=coalesce(t.critical,0) then 'critical' when p.stock<=coalesce(t.low,5) then 'low' else 'normal' end severity from products p left join stock_thresholds t on t.product_id=p.id where p.active)
+ select jsonb_build_object('issue_count',count(*) filter(where severity<>'normal' or missing_hsn),'low_stock',count(*) filter(where severity='low'),'critical_stock',count(*) filter(where severity='critical'),'out_of_stock',count(*) filter(where severity='out'),'missing_hsn',count(*) filter(where missing_hsn),'items',(select coalesce(jsonb_agg(to_jsonb(i)),'[]'::jsonb) from (select * from severity where severity<>'normal' or missing_hsn order by stock,sku limit 25)i)) into s from severity;
+ issue_count:=(s->>'issue_count')::bigint;if issue_count=0 and coalesce(previous_count,0)=0 then return;end if;
+ return query insert into inventory_hourly_reports(hour_start,recipient,sender,snapshot,status) values(h,to_email,from_email,s,'running') returning *;
+end $$;
+-- Private source files may be commissioned explicitly for a staging or authorized deployment.
+insert into storage.buckets(id,name,public,file_size_limit,allowed_mime_types) values('private-catalogue-source','private-catalogue-source',false,20971520,array['application/json','application/pdf','image/jpeg','image/png']) on conflict(id) do nothing;
+do $$ begin if exists(select 1 from storage.buckets where id='private-catalogue-source' and public) then raise exception 'Private source bucket must not be public'; end if;end $$;
+create policy pt_private_source_no_customer_access on storage.objects as restrictive for all to anon,authenticated using (bucket_id<>'private-catalogue-source') with check (bucket_id<>'private-catalogue-source');
+
+-- ===== 044_merchant_profile.sql =====
+-- Private merchant profile; billing_settings remains the sole statutory invoice configuration.
+create table public.merchant_profile(
+ id boolean primary key default true check(id),
+ legal_name text not null check(length(trim(legal_name)) between 2 and 200),
+ trade_name text not null check(length(trim(trade_name)) between 2 and 200),
+ registered_address text not null check(length(trim(registered_address)) between 8 and 500),
+ gstin text not null check(public.gstin_valid(gstin)),
+ state_code text not null check(state_code ~ '^[0-9]{2}$' and left(gstin,2)=state_code),
+ pan_recorded_name text check(pan_recorded_name is null or length(trim(pan_recorded_name)) between 2 and 200),
+ consistency_reported boolean not null default false,
+ surname_review_acknowledged boolean not null default false,
+ updated_by uuid not null references auth.users(id),updated_at timestamptz not null default now()
+);
+create table public.merchant_provider_review(
+ provider text primary key check(provider in ('cashfree','shiprocket')),
+ status text not null check(status in ('not_submitted','pending','provider_approval_reported','action_required')),
+ evidence_reference text check(evidence_reference is null or length(trim(evidence_reference)) between 3 and 200),
+ updated_by uuid not null references auth.users(id),updated_at timestamptz not null default now(),
+ check(status <> 'provider_approval_reported' or evidence_reference is not null)
+);
+create table public.merchant_review_audit(id bigint generated always as identity primary key, actor uuid not null references auth.users(id), event text not null, detail jsonb not null default '{}'::jsonb, created_at timestamptz not null default now());
+do $$ declare t text; begin foreach t in array array['merchant_profile','merchant_provider_review','merchant_review_audit'] loop execute format('alter table public.%I enable row level security',t);execute format('revoke all on table public.%I from public,anon,authenticated',t);execute format('grant select,insert,update on table public.%I to service_role',t);end loop;end $$;
+grant usage,select on sequence public.merchant_review_audit_id_seq to service_role;
+create function public.save_merchant_profile(who uuid,legal text,trade text,address text,tax_id text,region text,pan_name text,reported boolean,acknowledged boolean,stage_billing boolean) returns text language plpgsql set search_path=public as $$
+declare b billing_settings%rowtype; changed boolean; begin
+ if not exists(select 1 from admins where user_id=who) then raise exception 'Owner required';end if;
+ if not gstin_valid(tax_id) or region is null or left(tax_id,2)<>region then raise exception 'Invalid GST identity';end if;
+ if stage_billing then
+  select * into b from billing_settings where id for update;if not found then raise exception 'Billing settings unavailable';end if;
+  changed:=(b.seller_name,b.seller_address,b.gstin,b.state_code) is distinct from (trim(legal),trim(address),tax_id,region);
+  if changed and (b.approved or b.fee_policy_approved) then raise exception 'Approved billing differs; use existing owner billing amendment procedure';end if;
+  if changed then update billing_settings set seller_name=trim(legal),seller_address=trim(address),gstin=tax_id,state_code=region,approved=false,fee_policy_approved=false where id;end if;
+ end if;
+ insert into merchant_profile(id,legal_name,trade_name,registered_address,gstin,state_code,pan_recorded_name,consistency_reported,surname_review_acknowledged,updated_by) values(true,trim(legal),trim(trade),trim(address),tax_id,region,nullif(trim(pan_name),''),reported,acknowledged,who)
+ on conflict(id) do update set legal_name=excluded.legal_name,trade_name=excluded.trade_name,registered_address=excluded.registered_address,gstin=excluded.gstin,state_code=excluded.state_code,pan_recorded_name=excluded.pan_recorded_name,consistency_reported=excluded.consistency_reported,surname_review_acknowledged=excluded.surname_review_acknowledged,updated_by=who,updated_at=now();
+ insert into merchant_review_audit(actor,event,detail) values(who,'profile_saved',jsonb_build_object('billing_stage_requested',stage_billing,'identity_consistency_reported',reported,'surname_review_acknowledged',acknowledged));
+ return case when stage_billing then 'billing_staged_or_unchanged' else 'profile_saved' end;
+end $$;
+create function public.record_merchant_provider_review(who uuid,p text,s text,ref text) returns void language plpgsql set search_path=public as $$ begin
+ if not exists(select 1 from admins where user_id=who) then raise exception 'Owner required';end if;
+ insert into merchant_provider_review(provider,status,evidence_reference,updated_by) values(p,s,nullif(trim(ref),''),who) on conflict(provider) do update set status=excluded.status,evidence_reference=excluded.evidence_reference,updated_by=who,updated_at=now();
+ insert into merchant_review_audit(actor,event,detail) values(who,'provider_review_recorded',jsonb_build_object('provider',p,'status',s));
+end $$;
+revoke all on function public.save_merchant_profile(uuid,text,text,text,text,text,text,boolean,boolean,boolean), public.record_merchant_provider_review(uuid,text,text,text) from public,anon,authenticated;
+grant execute on function public.save_merchant_profile(uuid,text,text,text,text,text,text,boolean,boolean,boolean),public.record_merchant_provider_review(uuid,text,text,text) to service_role;
+
+-- ===== 045_fifo_stock_lots.sql =====
+-- Stock remains authoritative in products. These lots shadow every stock mutation atomically.
+-- Existing quantities have no reliable historical batch attribution; never assume receipt or current product costs.
+lock table public.products in share row exclusive mode;
+create table public.inventory_lots(
+ id uuid primary key default gen_random_uuid(),product_id uuid not null references products(id),
+ receipt_id uuid unique references stock_receipts(id),origin text not null check(origin in ('opening','receipt','unattributed')),
+ received_quantity integer not null check(received_quantity>0),remaining_quantity integer not null check(remaining_quantity between 0 and received_quantity),
+ unit_purchase_paise bigint check(unit_purchase_paise between 0 and 100000000),purchase_gst_bps integer check(purchase_gst_bps between 0 and 10000),
+ hsn text,gst_bps integer,received_at timestamptz not null default clock_timestamp(),
+ check((origin='receipt' and receipt_id is not null and unit_purchase_paise is not null and purchase_gst_bps is not null) or (origin<>'receipt' and receipt_id is null and unit_purchase_paise is null and purchase_gst_bps is null)));
+create index inventory_lots_fifo_idx on inventory_lots(product_id,received_at,id) where remaining_quantity>0;
+create table public.inventory_lot_movements(
+ id uuid primary key default gen_random_uuid(),lot_id uuid not null references inventory_lots(id),product_id uuid not null references products(id),
+ order_id uuid references orders(id),kind text not null check(kind in ('opening','receipt','unattributed_in','reserve','adjust_out','release')),
+ quantity integer not null check(quantity>0),unit_purchase_paise bigint,purchase_gst_bps integer,
+ reverses_id uuid unique references inventory_lot_movements(id),created_at timestamptz not null default clock_timestamp(),
+ check((kind='release' and reverses_id is not null and order_id is not null) or (kind<>'release' and reverses_id is null)));
+create index inventory_lot_order_idx on inventory_lot_movements(order_id,product_id) where order_id is not null;
+alter table inventory_lots enable row level security;alter table inventory_lot_movements enable row level security;
+revoke all on inventory_lots,inventory_lot_movements from public,anon,authenticated;
+grant select,insert,update on inventory_lots to service_role;grant select,insert on inventory_lot_movements to service_role;
+with opening as (insert into inventory_lots(product_id,origin,received_quantity,remaining_quantity,hsn,gst_bps) select id,'opening',stock,stock,hsn,gst_bps from products where stock>0 returning *)
+insert into inventory_lot_movements(lot_id,product_id,kind,quantity) select id,product_id,'opening',received_quantity from opening;
+create function public.track_inventory_lots() returns trigger language plpgsql set search_path=public,pg_temp as $$
+declare before_qty integer;delta integer;need integer;take_qty integer;source text:=coalesce(current_setting('pt.lot_source',true),'');ref text:=nullif(current_setting('pt.lot_reference',true),'');ref_id uuid; lot inventory_lots%rowtype; receipt stock_receipts%rowtype; cost stock_receipt_costs%rowtype; mov inventory_lot_movements%rowtype; lotid uuid; tracked bigint; origin_name text;movement_kind text;begin
+ before_qty:=case when tg_op='INSERT' then 0 else old.stock end;delta:=new.stock-before_qty;
+ if delta=0 then return new;end if;
+ select coalesce(sum(remaining_quantity),0) into tracked from inventory_lots where product_id=new.id;
+ if tracked<>before_qty then raise exception 'Inventory lot balance mismatch: inspect before stock mutation';end if;
+ if source not in ('','receipt','order','release') then raise exception 'Invalid stock context';end if;
+ if source<>'' then ref_id:=ref::uuid;if ref_id is null then raise exception 'Missing stock context reference';end if;end if;
+ if delta>0 then
+  if source='order' then raise exception 'Invalid reservation delta';end if;
+  if source='release' and exists(select 1 from inventory_lot_movements where order_id=ref_id and product_id=new.id and kind='reserve') then
+   -- A new unpaid reservation is restored to its original lots exactly once.
+   need:=delta;
+   for mov in select * from inventory_lot_movements where order_id=ref_id and product_id=new.id and kind='reserve' order by id loop
+    if exists(select 1 from inventory_lot_movements where reverses_id=mov.id) or mov.quantity>need then raise exception 'Reservation release conflict';end if;
+    update inventory_lots set remaining_quantity=remaining_quantity+mov.quantity where id=mov.lot_id and product_id=new.id;
+    if not found then raise exception 'Original lot missing';end if;
+    insert into inventory_lot_movements(lot_id,product_id,order_id,kind,quantity,unit_purchase_paise,purchase_gst_bps,reverses_id) values(mov.lot_id,new.id,ref_id,'release',mov.quantity,mov.unit_purchase_paise,mov.purchase_gst_bps,mov.id);
+    need:=need-mov.quantity;
+   end loop;
+   if need<>0 then raise exception 'Reservation release quantity mismatch';end if;
+  else
+   if source='receipt' then
+    select * into receipt from stock_receipts where id=ref_id and product_id=new.id and status='pending';if not found or receipt.quantity<>delta then raise exception 'Invalid receipt lot';end if;
+    select * into cost from stock_receipt_costs where receipt_id=ref_id;if not found then raise exception 'Receipt cost missing';end if;
+    origin_name:='receipt';movement_kind:='receipt';
+   else origin_name:='unattributed';movement_kind:='unattributed_in';end if;
+   insert into inventory_lots(product_id,receipt_id,origin,received_quantity,remaining_quantity,unit_purchase_paise,purchase_gst_bps,hsn,gst_bps)
+   values(new.id,case when source='receipt' then ref_id end,origin_name,delta,delta,cost.unit_purchase_paise,cost.purchase_gst_bps,new.hsn,new.gst_bps) returning id into lotid;
+   insert into inventory_lot_movements(lot_id,product_id,order_id,kind,quantity,unit_purchase_paise,purchase_gst_bps) values(lotid,new.id,case when source='release' then ref_id end,movement_kind,delta,cost.unit_purchase_paise,cost.purchase_gst_bps);
+  end if;
+ else
+  if source in ('receipt','release') then raise exception 'Invalid stock decrement';end if;
+  if source='order' and not exists(select 1 from orders where id=ref_id and status='pending') then raise exception 'Invalid reservation order';end if;
+  need:=-delta;
+  for lot in select * from inventory_lots where product_id=new.id and remaining_quantity>0 order by received_at,id for update loop
+   exit when need=0;take_qty:=least(need,lot.remaining_quantity);
+   update inventory_lots set remaining_quantity=remaining_quantity-take_qty where id=lot.id;
+   insert into inventory_lot_movements(lot_id,product_id,order_id,kind,quantity,unit_purchase_paise,purchase_gst_bps) values(lot.id,new.id,case when source='order' then ref_id end,case when source='order' then 'reserve' else 'adjust_out' end,take_qty,lot.unit_purchase_paise,lot.purchase_gst_bps);
+   need:=need-take_qty;
+  end loop;
+  if need<>0 then raise exception 'Insufficient FIFO lot balance';end if;
+ end if;
+ select coalesce(sum(remaining_quantity),0) into tracked from inventory_lots where product_id=new.id;
+ if tracked<>new.stock then raise exception 'Inventory lot balance mismatch after mutation';end if;
+ return new;
+end $$;
+create trigger pt_track_inventory_lots after insert or update of stock on products for each row execute function track_inventory_lots();
+revoke execute on function track_inventory_lots() from public,anon,authenticated;
+-- Read-only audit; monetary amounts intentionally not written to invoice/customer records.
+create function public.inventory_lot_health(who uuid) returns jsonb language plpgsql stable set search_path=public as $$
+declare result jsonb;begin
+ if not exists(select 1 from admins where user_id=who) then raise exception 'Forbidden';end if;
+ with q as (select p.id,p.stock,coalesce(sum(l.remaining_quantity),0) lot_stock,coalesce(sum(l.remaining_quantity) filter(where l.unit_purchase_paise is null),0) unknown_units,coalesce(sum(l.remaining_quantity::bigint*l.unit_purchase_paise),0) known_value from products p left join inventory_lots l on l.product_id=p.id group by p.id,p.stock)
+ select jsonb_build_object('skus',count(*),'mismatches',count(*) filter(where stock<>lot_stock),'available_units',coalesce(sum(stock),0),'unknown_cost_units',coalesce(sum(unknown_units),0),'known_value_ex_gst_paise',coalesce(sum(known_value),0)) into result from q;return result;
+end $$;
+create function public.inventory_order_costs(who uuid,from_day date,to_day date) returns table(order_id uuid,sku text,qty integer,product_net_paise bigint,known_purchase_paise bigint,unpriced_units bigint,product_margin_before_expenses_paise bigint) language plpgsql stable set search_path=public as $$
+begin
+ if not exists(select 1 from admins where user_id=who) then raise exception 'Forbidden';end if;
+ if from_day is null or to_day is null or to_day<from_day or to_day-from_day>366 then raise exception 'Invalid date range';end if;
+ return query select o.id,i.sku,i.quantity,i.unit_paise*i.quantity-i.tax_paise,coalesce(a.known_cost,0),i.quantity::bigint-coalesce(a.known_qty,0),case when a.known_qty=i.quantity and not exists(select 1 from return_requests r where r.order_id=o.id and r.item_id=i.id) then i.unit_paise*i.quantity-i.tax_paise-a.known_cost end
+ from orders o join order_items i on i.order_id=o.id join invoices inv on inv.order_id=o.id
+ left join lateral(select sum(m.quantity::bigint*m.unit_purchase_paise)::bigint known_cost,sum(m.quantity) filter(where m.unit_purchase_paise is not null) known_qty from inventory_lot_movements m where m.order_id=o.id and m.product_id=i.product_id and m.kind='reserve' and not exists(select 1 from inventory_lot_movements rev where rev.reverses_id=m.id))a on true
+ where o.status='confirmed' and (o.payment_method='cod' or o.payment_status='paid') and (o.confirmed_at at time zone 'Asia/Kolkata')::date between from_day and to_day order by o.confirmed_at desc,i.id limit 500;
+end $$;
+revoke execute on function inventory_lot_health(uuid),inventory_order_costs(uuid,date,date) from public,anon,authenticated;
+grant execute on function inventory_lot_health(uuid),inventory_order_costs(uuid,date,date) to service_role;
+create or replace function public.place_order(rid uuid, details jsonb, items jsonb, method text, expected_total bigint) returns jsonb language plpgsql set search_path=public as $$
+declare p products%rowtype; z delivery_zones%rowtype; cfg commerce_settings%rowtype; it record; oid uuid; subtotal bigint:=0; taxes bigint:=0; total bigint; fee bigint; existing orders%rowtype; c coupons%rowtype; coupon_input text; unit_net bigint; original_subtotal bigint:=0;
+begin
+ perform pg_advisory_xact_lock(hashtextextended(rid::text,0));
+ select * into existing from orders where request_id=rid; if found then raise exception 'Request already used'; end if;
+ select * into cfg from commerce_settings where id; if not cfg.enabled or not cfg.pricing_approved then raise exception 'Checkout disabled'; end if;
+ if method not in ('cod','prepaid') or (method='prepaid' and not cfg.prepaid_enabled) then raise exception 'Payment unavailable'; end if;
+ select * into z from delivery_zones where pincode=details->>'pincode' and active; if not found or (method='cod' and not z.cod_enabled) then raise exception 'Delivery unavailable'; end if;
+ if jsonb_typeof(items)<>'array' or jsonb_array_length(items) not between 1 and 100 then raise exception 'Invalid cart'; end if;
+ coupon_input:=upper(trim(coalesce(details->>'coupon','')));
+ if coupon_input<>'' then select * into c from coupons where coupons.code=coupon_input for update; if not found then raise exception 'Coupon unavailable'; end if; perform validate_coupon(c.code); end if;
+ insert into orders(request_id,customer_name,email,mobile,address,pincode,city,state,total_paise,payment_method,payment_status,status,expires_at) values(rid,details->>'name',details->>'email',details->>'mobile',details->>'address',details->>'pincode',details->>'city',details->>'state',0,method,'unpaid','pending',case when method='prepaid' then now()+interval '30 minutes' end) returning id into oid;
+ for it in select * from jsonb_to_recordset(items) as x(id uuid,quantity integer) order by id loop
+  select * into p from products where id=it.id and active for update;
+  if not found or it.quantity is null or it.quantity not between 1 and 100 or p.stock<it.quantity then raise exception 'Stock unavailable'; end if;
+  unit_net:=p.price_paise-case when c.code is not null then (p.price_paise*c.discount_bps)/10000 else 0 end;
+  original_subtotal:=original_subtotal+p.price_paise*it.quantity;
+  perform set_config('pt.lot_source','order',true);perform set_config('pt.lot_reference',oid::text,true);
+  update products set stock=stock-it.quantity where id=p.id;
+  perform set_config('pt.lot_source','',true);perform set_config('pt.lot_reference','',true);
+  insert into order_items(order_id,product_id,name,sku,quantity,unit_paise,tax_paise,original_unit_paise) values(oid,p.id,p.name,p.sku,it.quantity,unit_net,round(unit_net::numeric*it.quantity*p.gst_bps/(10000+p.gst_bps)),p.price_paise);
+  subtotal:=subtotal+unit_net*it.quantity; taxes:=taxes+round(unit_net::numeric*it.quantity*p.gst_bps/(10000+p.gst_bps));
+ end loop;
+ if c.code is not null and (original_subtotal<c.minimum_paise or original_subtotal=subtotal) then raise exception 'Coupon minimum or discount not met'; end if;
+ fee:=case when method='cod' then z.cod_paise else 0 end; total:=subtotal+z.shipping_paise+fee;
+ if total<>expected_total or total<=0 then raise exception 'Price changed'; end if;
+ update orders set coupon_code=c.code,discount_paise=original_subtotal-subtotal,total_paise=total,subtotal_paise=subtotal,tax_paise=taxes,shipping_paise=z.shipping_paise,cod_paise=fee,status=case when method='cod' then 'confirmed' else 'pending' end,confirmed_at=case when method='cod' then now() end where id=oid;
+ if method='cod' then perform confirm_documents(oid); end if;
+ return jsonb_build_object('id',oid,'total',total);
+end $$;
+create or replace function public.review_stock_receipt(who uuid,rid uuid,approve boolean,cost bigint,purchase_tax integer) returns void language plpgsql set search_path=public as $$ declare r stock_receipts%rowtype;p products%rowtype;begin
+ if not exists(select 1 from admins where user_id=who) then raise exception 'Forbidden';end if;
+ select * into r from stock_receipts where id=rid for update;if not found or r.status<>'pending' then raise exception 'Receipt not pending';end if;
+ if approve then
+ select * into p from products where id=r.product_id for update;if not found or p.hsn is distinct from r.hsn or p.gst_bps is distinct from r.gst_bps then raise exception 'Product tax classification changed; reject and resubmit';end if;
+ insert into stock_receipt_costs values(rid,cost,purchase_tax);
+ perform set_config('pt.lot_source','receipt',true);perform set_config('pt.lot_reference',rid::text,true);
+ perform adjust_product_stock(r.product_id,r.quantity,'Approved receipt '||rid::text,who);
+ perform set_config('pt.lot_source','',true);perform set_config('pt.lot_reference','',true);
+ end if;
+ update stock_receipts set status=case when approve then 'approved' else 'rejected' end,reviewed_by=who,reviewed_at=now() where id=rid;
+ insert into commerce_audit(actor,action,detail) values(who,'stock_receipt_review',jsonb_build_object('receipt',rid,'approved',approve));
+end $$;
+create or replace function public.release_unpaid_order(oid uuid) returns void language plpgsql set search_path=public as $$
+declare o orders%rowtype; i record;
+begin select * into o from orders where id=oid for update; if not found or o.status<>'pending' or o.payment_status<>'unpaid' or o.payment_method<>'prepaid' then raise exception 'Not releasable'; end if;
+for i in select * from order_items where order_id=oid order by product_id loop
+ perform set_config('pt.lot_source','release',true);perform set_config('pt.lot_reference',oid::text,true);
+ update products set stock=stock+i.quantity where id=i.product_id;
+ perform set_config('pt.lot_source','',true);perform set_config('pt.lot_reference','',true);
+ end loop;
+update orders set status='cancelled' where id=oid; end $$;
+
+-- ===== 046_configurable_printing.sql =====
+-- Managed routing is opt-in; existing deployments retain legacy routing until commissioned.
+create table public.print_policy(id boolean primary key check(id), mode text not null check(mode in ('legacy','label-only','standard','advanced')), updated_at timestamptz not null default now());
+insert into print_policy(id,mode) values(true,'legacy');
+create table public.printer_profiles(
+ id uuid primary key default gen_random_uuid(), station text not null references print_devices(station), kind text not null check(kind in ('invoice','label')),
+ printer_name text not null check(length(printer_name) between 1 and 200), manufacturer text not null check(length(manufacturer)<=100), model text not null check(length(model)<=100), driver text not null check(length(driver)<=150),
+ connection text not null check(connection in ('USB','Ethernet','Wi-Fi','Windows shared','Bluetooth','IPP via OS','Other')),
+ width_mm numeric(7,2) not null check(width_mm between 30 and 500), height_mm numeric(7,2) not null check(height_mm between 30 and 600), dpi integer not null check(dpi between 72 and 1200),
+ priority integer not null check(priority between 1 and 999), enabled boolean not null default false, commissioned_at timestamptz, commissioned_by uuid, created_at timestamptz not null default now(),
+ check(kind<>'invoice' or (width_mm=210 and height_mm=297)), check(kind<>'label' or (width_mm between 50 and 210 and height_mm between 50 and 297))
+);
+create table public.print_submission_attempts(
+ claim_token uuid primary key, job_id bigint not null references print_jobs(id), station text not null, profile_id uuid not null references printer_profiles(id), route jsonb not null,
+ claimed_at timestamptz not null default now(), outcome text check(outcome in ('submitted','review')), acknowledged_at timestamptz,
+ document_sha256 text check(document_sha256 ~ '^[0-9a-f]{64}$'), physical_confirmed_at timestamptz, physical_confirmed_by uuid
+);
+alter table print_jobs add column route_snapshot jsonb;
+alter table print_devices add column agent_version integer not null default 1;
+create index printer_profiles_routes on printer_profiles(kind,priority,id) where enabled and commissioned_at is not null;
+create index print_attempts_job on print_submission_attempts(job_id,claimed_at desc);
+do $$ declare t text;begin foreach t in array array['print_policy','printer_profiles','print_submission_attempts'] loop execute format('alter table %I enable row level security',t);execute format('revoke all on %I from public,anon,authenticated',t);execute format('grant select,insert,update on %I to service_role',t);end loop;end $$;
+create function public.set_print_policy(who uuid,new_mode text) returns void language plpgsql set search_path=public as $$ begin
+ if not exists(select 1 from admins where user_id=who) then raise exception 'Forbidden';end if;
+ perform 1 from print_policy where id for update;
+ if exists(select 1 from print_jobs where status='claimed') then raise exception 'Resolve active claims first';end if;
+ if new_mode='legacy' then raise exception 'Use managed modes; legacy is migration compatibility only';end if;
+ update print_policy set mode=new_mode,updated_at=now() where id;
+ insert into automation_audit(actor,action) values(who,'Print policy: '||new_mode);
+end $$;
+create function public.commission_printer_profile(who uuid,pid uuid,physical_ok boolean) returns void language plpgsql set search_path=public as $$ begin
+ if not exists(select 1 from admins where user_id=who) or physical_ok is distinct from true then raise exception 'Owner physical inspection required';end if;
+ perform 1 from print_policy where id for update;
+ perform 1 from print_devices d join printer_profiles p on p.station=d.station where p.id=pid for update of d;
+ update printer_profiles p set enabled=true,commissioned_at=now(),commissioned_by=who where p.id=pid and exists(select 1 from print_devices d where d.station=p.station and d.enabled and d.agent_version>=2 and d.last_seen>now()-interval '90 seconds' and d.installed_printers ? p.printer_name);
+ if not found then raise exception 'Printer not discovered by updated agent';end if;
+ insert into automation_audit(actor,action) values(who,'Commissioned printer profile '||pid);
+end $$;
+create function public.disable_printer_profile(who uuid,pid uuid) returns void language plpgsql set search_path=public as $$ begin
+ if not exists(select 1 from admins where user_id=who) then raise exception 'Forbidden';end if;
+ perform 1 from print_policy where id for update;
+ if exists(select 1 from print_jobs where status='claimed' and route_snapshot->>'profile_id'=pid::text) then raise exception 'Resolve active claims first';end if;
+ update printer_profiles set enabled=false,commissioned_at=null,commissioned_by=null where id=pid;
+ if not found then raise exception 'Profile not found';end if;
+ insert into automation_audit(actor,action) values(who,'Disabled printer profile '||pid);
+end $$;
+-- Old callers must not bypass managed mode. Keep function permissions service-only.
+alter function public.claim_print_job(text) rename to claim_print_job_legacy;
+alter function public.claim_registered_print_job(text,text) rename to claim_registered_print_job_legacy;
+create function public.claim_print_job(station_name text) returns setof print_jobs language plpgsql set search_path=public as $$ declare m text;begin
+ select mode into m from print_policy where id for share;
+ if m<>'legacy' then return;end if;
+ return query select * from claim_print_job_legacy(station_name);
+end $$;
+create function public.claim_registered_print_job(station_name text,credential_hash text) returns setof print_jobs language plpgsql set search_path=public as $$ declare m text;begin
+ select mode into m from print_policy where id for share;
+ if m<>'legacy' then return;end if;
+ return query select * from claim_registered_print_job_legacy(station_name,credential_hash);
+end $$;
+create function public.claim_profiled_print_job(station_name text,credential_hash text) returns setof print_jobs language plpgsql set search_path=public as $$
+declare m text;device print_devices%rowtype; chosen print_jobs%rowtype; r printer_profiles%rowtype; route jsonb;begin
+ -- Serialize route selection and policy changes; no route changes after claim.
+ select mode into m from print_policy where id for update;
+ if m='legacy' then return query select * from claim_registered_print_job_legacy(station_name,credential_hash);return;end if;
+ select * into device from print_devices where station=station_name and enabled and token_hash=credential_hash and agent_version>=2 and last_seen>now()-interval '90 seconds' for update;
+ if not found then raise exception 'Unauthorized or stale station';end if;
+ update print_jobs set status='review',error='Station acknowledgement missing; inspect printer before requeue' where status='claimed' and claimed_at<now()-interval '15 minutes';
+ update print_submission_attempts a set outcome='review',acknowledged_at=now() where a.outcome is null and exists(select 1 from print_jobs q where q.id=a.job_id and q.claim_token=a.claim_token and q.status='review');
+ if exists(select 1 from print_jobs where status='claimed' and station=station_name) then return;end if;
+ select q.* into chosen from print_jobs q where q.status='ready' and q.auto_eligible
+ and (q.kind='label' and exists(select 1 from shipments s where s.order_id=q.order_id and s.awb is not null and s.label_url like 'https://%') or q.kind='invoice' and m in ('standard','advanced') and exists(select 1 from invoices i where i.order_id=q.order_id))
+ and station_name=(select p.station from printer_profiles p join print_devices d on d.station=p.station where p.kind=q.kind and p.enabled and p.commissioned_at is not null and d.enabled and d.agent_version>=2 and d.last_seen>now()-interval '90 seconds' and d.installed_printers ? p.printer_name order by p.priority,p.id limit 1)
+ order by q.created_at,q.id for update skip locked limit 1;
+ if not found then return;end if;
+ select p.* into r from printer_profiles p where p.station=station_name and p.kind=chosen.kind and p.enabled and p.commissioned_at is not null and device.installed_printers ? p.printer_name order by p.priority,p.id limit 1;
+ if not found then return;end if;
+ route:=jsonb_build_object('profile_id',r.id,'printer_name',r.printer_name,'width_mm',r.width_mm,'height_mm',r.height_mm,'dpi',r.dpi,'kind',r.kind);
+ update print_jobs set status='claimed',station=station_name,claim_token=gen_random_uuid(),claimed_at=now(),error=null,route_snapshot=route where id=chosen.id returning * into chosen;
+ insert into print_submission_attempts(claim_token,job_id,station,profile_id,route) values(chosen.claim_token,chosen.id,station_name,r.id,route);
+ return next chosen;
+end $$;
+create function public.ack_profiled_print_job(jid bigint,tok uuid,station_name text,credential_hash text,outcome text,reason text,sha text) returns boolean language plpgsql set search_path=public as $$ declare ok boolean; a print_submission_attempts%rowtype;begin
+ perform 1 from print_devices where station=station_name and enabled and token_hash=credential_hash for update;
+ if not found then raise exception 'Unauthorized';end if;
+ select * into a from print_submission_attempts where claim_token=tok and job_id=jid and station=station_name for update;
+ if not found then return ack_print_job(jid,tok,station_name,outcome,reason);end if;
+ if outcome not in ('submitted','review') or (outcome='submitted' and (sha is null or sha !~ '^[0-9a-f]{64}$')) then raise exception 'Invalid acknowledgement';end if;
+ if a.outcome is not null then return a.outcome=outcome and a.document_sha256 is not distinct from sha;end if;
+ ok:=ack_print_job(jid,tok,station_name,outcome,reason);
+ if ok then update print_submission_attempts set outcome=ack_profiled_print_job.outcome,acknowledged_at=now(),document_sha256=sha where claim_token=tok;end if;
+ return ok;
+end $$;
+create function public.confirm_physical_print(who uuid,tok uuid) returns void language plpgsql set search_path=public as $$ begin
+ if not exists(select 1 from admins where user_id=who) then raise exception 'Forbidden';end if;
+ update print_submission_attempts set physical_confirmed_at=now(),physical_confirmed_by=who where claim_token=tok and outcome='submitted' and physical_confirmed_at is null;
+ if not found then raise exception 'No eligible submission';end if;
+ insert into automation_audit(actor,action) values(who,'Physically inspected print submission '||tok);
+end $$;
+revoke execute on function set_print_policy(uuid,text),commission_printer_profile(uuid,uuid,boolean),disable_printer_profile(uuid,uuid),claim_print_job(text),claim_registered_print_job(text,text),claim_profiled_print_job(text,text),ack_profiled_print_job(bigint,uuid,text,text,text,text,text),confirm_physical_print(uuid,uuid) from public,anon,authenticated;
+grant execute on function set_print_policy(uuid,text),commission_printer_profile(uuid,uuid,boolean),disable_printer_profile(uuid,uuid),claim_print_job(text),claim_registered_print_job(text,text),claim_profiled_print_job(text,text),ack_profiled_print_job(bigint,uuid,text,text,text,text,text),confirm_physical_print(uuid,uuid) to service_role;
+create function public.create_printer_profile(who uuid,st text,doc_kind text,os_name text,maker text,model_name text,driver_name text,link_type text,w numeric,h numeric,resolution integer,rank integer) returns uuid language plpgsql set search_path=public as $$ declare pid uuid;begin
+ if not exists(select 1 from admins where user_id=who) then raise exception 'Forbidden';end if;
+ insert into printer_profiles(station,kind,printer_name,manufacturer,model,driver,connection,width_mm,height_mm,dpi,priority) values(st,doc_kind,os_name,maker,model_name,driver_name,link_type,w,h,resolution,rank) returning id into pid;
+ insert into automation_audit(actor,action) values(who,'Draft printer profile '||pid);return pid;
+end $$;
+revoke execute on function create_printer_profile(uuid,text,text,text,text,text,text,text,numeric,numeric,integer,integer) from public,anon,authenticated;
+grant execute on function create_printer_profile(uuid,text,text,text,text,text,text,text,numeric,numeric,integer,integer) to service_role;
+-- Hourly consolidated health alerts: report evidence, not invented device telemetry.
+alter table print_policy add column alerts_enabled boolean not null default false, add column offline_minutes integer not null default 5 check(offline_minutes between 2 and 120), add column queue_threshold integer not null default 10 check(queue_threshold between 1 and 1000);
+create table public.print_health_reports(hour_start timestamptz primary key, recipient text not null, sender text not null,snapshot jsonb not null,status text not null check(status in ('running','retry','accepted','review')),attempts integer not null default 1,next_attempt_at timestamptz not null default now(),provider_id text,error text,updated_at timestamptz not null default now());
+alter table print_health_reports enable row level security;
+revoke all on print_health_reports from public,anon,authenticated;
+grant select,insert,update on print_health_reports to service_role;
+create function public.configure_print_alerts(who uuid,enable_alerts boolean,offline_after integer,queue_limit integer) returns void language plpgsql set search_path=public as $$ begin
+ if not exists(select 1 from admins where user_id=who) then raise exception 'Forbidden';end if;
+ update print_policy set alerts_enabled=enable_alerts,offline_minutes=offline_after,queue_threshold=queue_limit,updated_at=now() where id;
+ insert into automation_audit(actor,action) values(who,'Updated print health notification preferences');
+end $$;
+create function public.claim_print_health_report(to_email text,from_email text) returns setof print_health_reports language plpgsql set search_path=public as $$
+declare cfg print_policy%rowtype;hour_key timestamptz:=date_trunc('hour',now(),'Asia/Kolkata'); stale bigint; waiting bigint; reviews bigint; document_reviews bigint; issue_count bigint; previous_count bigint; no_route bigint; snapshot jsonb;begin
+ perform pg_advisory_xact_lock(hashtext('pt-print-health-hourly'));
+ select * into cfg from print_policy where id;
+ if not cfg.alerts_enabled or cfg.mode='legacy' then return;end if;
+ update print_health_reports set status='review',error='Interrupted notification; inspect provider',updated_at=now() where status='running' and updated_at<now()-interval '5 minutes';
+ if exists(select 1 from print_health_reports where status='running') then return;end if;
+ update print_health_reports set status='review',error='Retry window expired',updated_at=now() where status='retry' and hour_start<hour_key;
+ return query update print_health_reports r set status='running',attempts=r.attempts+1,updated_at=now() where r.hour_start=hour_key and r.status='retry' and r.next_attempt_at<=now() and r.attempts<3 and r.recipient=to_email and r.sender=from_email returning r.*;
+ if found then return;end if;
+ if exists(select 1 from print_health_reports where hour_start=hour_key) then return;end if;
+ select count(*) into stale from print_devices d where d.enabled and exists(select 1 from printer_profiles p where p.station=d.station and p.enabled) and (d.last_seen is null or d.last_seen<now()-make_interval(mins=>cfg.offline_minutes));
+ select count(*) into waiting from print_jobs q where q.status='ready' and q.auto_eligible and (q.kind='label' or cfg.mode in ('standard','advanced'));
+ select count(*) into reviews from print_jobs q where q.status='review' or (q.status='claimed' and q.claimed_at<now()-interval '15 minutes');
+ select count(*) into document_reviews from jobs where kind in ('invoice','invoice_email','awb','label') and status in ('review','failed');
+ select count(*) into no_route from (select distinct q.kind from print_jobs q where q.status='ready' and q.auto_eligible and (q.kind='label' or cfg.mode in ('standard','advanced'))) k where not exists(select 1 from printer_profiles p join print_devices d on d.station=p.station where p.kind=k.kind and p.enabled and p.commissioned_at is not null and d.enabled and d.agent_version>=2 and d.last_seen>now()-interval '90 seconds' and d.installed_printers ? p.printer_name);
+ issue_count:=stale+reviews+document_reviews+no_route+case when waiting>=cfg.queue_threshold then 1 else 0 end;
+ select coalesce((r.snapshot->>'issue_count')::bigint,0) into previous_count from print_health_reports r where r.status='accepted' and r.recipient=to_email and r.sender=from_email order by hour_start desc limit 1;
+ if issue_count=0 and coalesce(previous_count,0)=0 then return;end if;
+ snapshot:=jsonb_build_object('issue_count',issue_count,'stale_stations',stale,'waiting',waiting,'queue_threshold',cfg.queue_threshold,'print_reviews',reviews,'document_reviews',document_reviews,'unroutable_document_types',no_route);
+ return query insert into print_health_reports(hour_start,recipient,sender,snapshot,status) values(hour_key,to_email,from_email,snapshot,'running') returning *;
+end $$;
+revoke execute on function configure_print_alerts(uuid,boolean,integer,integer),claim_print_health_report(text,text) from public,anon,authenticated;
+grant execute on function configure_print_alerts(uuid,boolean,integer,integer),claim_print_health_report(text,text) to service_role;
+alter table operations_lane drop constraint operations_lane_lane_check;
+alter table operations_lane add constraint operations_lane_lane_check check(lane between 0 and 22);
+create or replace function public.advance_operations_lane() returns int language sql set search_path=public as $$ update operations_lane set lane=(lane+1)%23 where id returning lane $$;
+
+-- Changing credentials, disabling a station or replacing hardware requires recommissioning.
+create function public.invalidate_printer_commissioning() returns trigger language plpgsql set search_path=public as $$ begin
+ if new.token_hash is distinct from old.token_hash or new.enabled is distinct from old.enabled or new.manufacturer is distinct from old.manufacturer or new.model is distinct from old.model or new.connection is distinct from old.connection or new.invoice_printer is distinct from old.invoice_printer or new.label_printer is distinct from old.label_printer then
+  if exists(select 1 from print_jobs where status='claimed' and station=old.station) then raise exception 'Resolve active print claims before changing station';end if;
+  update printer_profiles set enabled=false,commissioned_at=null,commissioned_by=null where station=old.station;
+  new.last_seen:=null;new.installed_printers:='[]'::jsonb;new.agent_version:=1;
+ end if;return new;
+end $$;
+create trigger print_station_recommission before update of token_hash,enabled,manufacturer,model,connection,invoice_printer,label_printer on print_devices for each row execute function invalidate_printer_commissioning();
+revoke execute on function invalidate_printer_commissioning() from public,anon,authenticated;
+
+-- ===== 047_marketplace_merchandising.sql =====
+-- Never backdate unknown publication dates. Existing published products are excluded from new-arrival claims until a real later publication.
+alter table public.products add column published_at timestamptz;
+create function public.record_product_publication() returns trigger language plpgsql set search_path=public as $$
+begin
+ if tg_op='INSERT' then new.published_at:=case when new.active then now() else null end;
+ elsif new.active and not old.active then new.published_at:=now();
+ else new.published_at:=old.published_at; end if;
+ return new;
+end $$;
+create trigger product_publication_date before insert or update on public.products for each row execute function public.record_product_publication();
+create table public.marketplace_settings(id boolean primary key default true check(id),settings jsonb not null default '{}'::jsonb check(jsonb_typeof(settings)='object' and octet_length(settings::text)<=4096));
+insert into public.marketplace_settings(id) values(true);
+alter table public.marketplace_settings enable row level security;
+revoke all on public.marketplace_settings from public,anon,authenticated;
+grant select,update on public.marketplace_settings to service_role;
+create trigger marketplace_settings_signal after update on public.marketplace_settings for each statement execute function public.signal_catalogue();
+-- Aggregate delayed delivered transactions only. No customer identity, addresses, order identifiers, exact timestamps or payment data leave this RPC.
+create function public.marketplace_activity() returns jsonb language sql stable set search_path=public as $$
+ with eligible as (
+ select i.product_id, (min(e.observed_at) at time zone 'Asia/Kolkata')::date as day,o.id
+ from public.orders o join public.shipments s on s.order_id=o.id join public.shipment_status_events e on e.order_id=o.id and e.status='delivered'
+ join public.order_items i on i.order_id=o.id join public.products p on p.id=i.product_id and p.active
+ where s.delivery_status='delivered' and o.status='confirmed' and (o.payment_method='cod' or (o.payment_method='prepaid' and o.payment_status='paid'))
+ and not exists(select 1 from public.return_requests r where r.item_id=i.id and r.status in ('approved','inspected','closed'))
+ group by i.product_id,o.id having min(e.observed_at) between now()-interval '7 days' and now()-interval '2 hours'
+ ), grouped as (select product_id,day from eligible group by product_id,day having count(distinct id)>=3 order by day desc,product_id limit 12)
+ select coalesce(jsonb_agg(jsonb_build_object('product_id',product_id,'day',day) order by day desc,product_id),'[]'::jsonb) from grouped;
+$$;
+revoke execute on function public.marketplace_activity() from public,anon,authenticated;
+grant execute on function public.marketplace_activity() to service_role;
+-- Count only published review records. This aggregation exposes no reviewer identity or review text.
+create function public.marketplace_ratings() returns jsonb language sql stable set search_path=public as $$
+ select coalesce(jsonb_agg(jsonb_build_object('product_id',product_id,'rating',rating,'count',n)),'[]'::jsonb) from (select r.product_id,round(avg(r.rating)::numeric,1) rating,count(*) n from public.product_reviews r join public.products p on p.id=r.product_id and p.active where r.status='published' group by r.product_id) a;
+$$;
+revoke execute on function public.marketplace_ratings() from public,anon,authenticated;
+grant execute on function public.marketplace_ratings() to service_role;
+-- Refine the existing ranking RPC without changing the historical migration: subtract inspected/closed returns from delivered line quantities.
+create or replace function public.storefront_rankings() returns jsonb language sql stable set search_path=public as $$
+ with delivered as (select s.order_id,min(e.observed_at) as delivered_at from public.shipments s join public.orders o on o.id=s.order_id left join public.shipment_status_events e on e.order_id=s.order_id and e.status='delivered' where s.delivery_status='delivered' and o.status='confirmed' and (o.payment_method='cod' or (o.payment_method='prepaid' and o.payment_status='paid')) group by s.order_id),
+ returned as (select item_id,sum(quantity) units from public.return_requests where status in ('inspected','closed') group by item_id),
+ lines as (select i.product_id,d.delivered_at,greatest(0,i.quantity-coalesce(r.units,0)) units from delivered d join public.order_items i on i.order_id=d.order_id join public.products p on p.id=i.product_id and p.active and p.stock>0 left join returned r on r.item_id=i.id),
+ totals as (select product_id,sum(units) all_units,coalesce(sum(units) filter(where delivered_at>=now()-interval '7 days'),0) recent_units from lines group by product_id),
+ best as (select product_id,all_units from totals where all_units>0 order by all_units desc,product_id limit 8), recent as (select product_id,recent_units from totals where recent_units>0 order by recent_units desc,product_id limit 8)
+ select jsonb_build_object('best',coalesce((select jsonb_agg(product_id order by all_units desc,product_id) from best),'[]'::jsonb),'trending',coalesce((select jsonb_agg(product_id order by recent_units desc,product_id) from recent),'[]'::jsonb));
+$$;
+create trigger marketplace_return_signal after insert or update or delete on public.return_requests for each statement execute function public.signal_catalogue();
 
 commit;
