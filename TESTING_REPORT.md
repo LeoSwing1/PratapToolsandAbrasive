@@ -62,3 +62,6 @@ See `docs/approved-storefront/TESTING.md`, `NODE_TEST_OUTPUT.txt` and `ISOLATED_
 
 ## Master .16 update
 See `docs/merchandising-phase/` for actual command transcripts. 270/270 offline tests passed, 219 TS source files passed syntax checks, three helper modules passed independent strict typecheck. Full typecheck, build, PDF rendering, browser and database execution are not verified. New rollback-only staging SQL included.
+
+## Mobile overhaul
+273 regression tests passed; 20 isolated Chromium source layout checks at all ten requested widths. Full build, live interactions and authenticated mobile audit remain unverified. See `docs/mobile-overhaul/TESTING.md`.

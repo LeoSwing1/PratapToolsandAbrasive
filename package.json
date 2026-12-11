@@ -1,6 +1,6 @@
 {
   "name": "pratap-tools",
-  "version": "1.0.0-master.16",
+  "version": "1.0.0-master.17",
   "private": true,
   "scripts": {
     "dev": "next dev",
@@ -34,7 +34,8 @@
     "merchant:stage": "node --env-file=.env.local --experimental-strip-types scripts/stage-merchant.mjs",
     "cashfree:sandbox": "node --env-file=.env.local --experimental-strip-types scripts/cashfree-sandbox.mjs",
     "test:printing": "node --experimental-strip-types --test tests/execution.test.mjs tests/universal-printing.test.mjs",
-    "verify:visual": "node scripts/visual-regression.mjs"
+    "verify:visual": "node scripts/visual-regression.mjs",
+    "verify:mobile": "node scripts/verify-mobile.mjs"
   },
   "dependencies": {
     "next": "^16.0.0",

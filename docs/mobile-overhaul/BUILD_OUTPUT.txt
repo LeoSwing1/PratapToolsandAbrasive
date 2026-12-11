@@ -1,0 +1,13 @@
+
+> pratap-tools@1.0.0-master.16 prebuild
+> npm run clean:obsolete
+
+
+> pratap-tools@1.0.0-master.16 clean:obsolete
+> node scripts/clean-obsolete.mjs
+
+
+> pratap-tools@1.0.0-master.16 build
+> next build
+
+sh: 1: next: not found

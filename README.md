@@ -163,3 +163,6 @@ The supplied reference is now the locked visual target. See `docs/approved-store
 
 ### Master .16 — campaign revisions and approved offers
 Migration 049 adds campaign history, mobile art, coupon-linked campaigns, explicit technical SKU relationships and Owner date-range financial evidence. See `docs/merchandising-phase/IMPLEMENTATION_REPORT.md` for actual scope and verification. Existing invoice, reservation and provider implementations are unchanged. Run migration only after backup and separate staging verification; no full setup. Full Next.js build and live integration verification still pending.
+
+## Master 17 — Mobile interaction overhaul
+See `docs/mobile-overhaul/TESTING.md`. No new migrations or provider changes. Run the normal local verification chain, then `npm run verify:mobile` after optional Playwright installation.
