@@ -10,3 +10,7 @@ export const reviewStages=['catalogue_reference','awaiting_selection','client_se
 export const stageLabel=(s:string)=>s.replaceAll('_',' ').replace(/^./,v=>v.toUpperCase());
 export function inrPaise(s:string){if(!/^\d{1,7}(\.\d{1,2})?$/.test(s))throw Error('Enter a nonnegative INR amount with at most two decimals');const [whole,frac='']=s.split('.');const n=Number(whole)*100+Number(frac.padEnd(2,'0'));if(n>100000000)throw Error('Amount exceeds supported limit');return n;}
 export function priceMetrics(gross:number,gstBps:number,purchase:number,expenses:number){const net=Math.round(gross*10000/(10000+gstBps));return {net,margin:net-purchase,contribution:net-purchase-expenses};}
+
+// Confirmed handover brands are public navigation metadata, not inventory claims. Other brands need a published SKU.
+export const confirmedCatalogueBrands=['bosch','makita','eastman','turtle','eibenstock','endico','stellar'] as const;
+export function publicBrandTaxonomy(t:Taxonomy,publishedBrandIds:readonly string[]):Taxonomy{const approved=new Set<string>(confirmedCatalogueBrands),listed=new Set(publishedBrandIds);return {...t,brands:t.brands.filter(b=>b.active&&(approved.has(b.slug)||listed.has(b.id)))};}

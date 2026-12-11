@@ -1,7 +1,10 @@
-export type Campaign={id:string;title:string;subtitle:string;image_url:string;video_url:string;category:string;product_id:string|null;starts_at:string|null;ends_at:string|null;enabled:boolean;priority:number};
-export type Merchandising={campaigns:Campaign[];artwork:Record<string,string>;best:string[];trending:string[]};
+export type Campaign={id:string;title:string;subtitle:string;image_url:string;video_url:string;category:string;product_id:string|null;starts_at:string|null;ends_at:string|null;enabled:boolean;priority:number;revision?:number;mobile_image_url?:string;offer_coupon_code?:string|null};
+export type CampaignOffer={campaign_id:string;code:string;discount_bps:number;minimum_paise:number;ends_at:string};
+export type Merchandising={campaigns:Campaign[];artwork:Record<string,string>;best:string[];trending:string[];offers?:CampaignOffer[]};
 export const emptyMerchandising:Merchandising={campaigns:[],artwork:{},best:[],trending:[]};
 export function activeCampaigns(items:Campaign[],now:number,products: {id:string;category:string}[]):Campaign[]{return items.filter(c=>c.enabled&&(!c.starts_at||Date.parse(c.starts_at)<=now)&&(!c.ends_at||Date.parse(c.ends_at)>now)&&(!c.product_id||products.some(p=>p.id===c.product_id))&&(!c.category||products.some(p=>p.category===c.category))).sort((a,b)=>b.priority-a.priority||a.id.localeCompare(b.id)).slice(0,8)}
 export function istDate(value:string):string|null{if(!value)return null;if(!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value))throw Error('Invalid IST date');const date=new Date(value+':00+05:30');if(!Number.isFinite(date.valueOf())||toIstInput(date.toISOString())!==value)throw Error('Invalid IST date');return date.toISOString()}
 export function toIstInput(value:string|null):string{if(!value)return '';return new Date(new Date(value).valueOf()+330*60000).toISOString().slice(0,16)}
 export function rankedProducts<T extends {id:string;stock:number}>(ids:string[],products:T[]):T[]{const byId=new Map(products.filter(p=>p.stock>0).map(p=>[p.id,p]));return [...new Set(ids)].flatMap(id=>{const p=byId.get(id);return p?[p]:[]}).slice(0,8)}
+
+export function visibleOffers(offers:readonly CampaignOffer[],now:number){return offers.filter(o=>!!o&&typeof o==='object'&&/^[A-Z0-9][A-Z0-9_-]{2,31}$/.test(o.code)&&Number.isInteger(o.discount_bps)&&o.discount_bps>=100&&o.discount_bps<=9000&&Number.isSafeInteger(o.minimum_paise)&&o.minimum_paise>=0&&Date.parse(o.ends_at)>now).slice(0,8)}

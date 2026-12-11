@@ -51,3 +51,6 @@ See `docs/universal-printing/REQUIREMENT_AUDIT.md` for the new 23-section accept
 
 ## Final approved storefront continuation
 See `docs/approved-storefront/APPROVED_REQUIREMENTS.md` and `IMPLEMENTATION_AUDIT.md` for the 49-section directive and evidence. This phase implements the compact approved marketplace layout, animated hero/logo, database-backed settings, publication dates and privacy-safe aggregate activity, genuine ratings and delivered-net-return rankings. Transactional bundles, full Cashfree production checkout, advanced CMS versioning and end-to-end acceptance remain pending.
+
+## Subsequent master .16
+Campaign settings now support private drafts, revision history, restore, mobile artwork and explicitly linked cart-wide coupon offers. Owner technical relationships, customer tracking history and recorded financial period reporting added. The original combo editorial artwork has been replaced; additional HD assets, exact approved design acceptance, Cashfree storefront, discounted transactional bundles, generalized automatic flash pricing, POS, complete P&L and raw printing remain unfinished. See `docs/merchandising-phase/IMPLEMENTATION_REPORT.md`.

@@ -1,3 +1,7 @@
+# Latest cumulative update — 1.0.0-master.15
+
+See `docs/final-readiness/IMPLEMENTATION_REPORT.md`, `DEPLOYMENT.md`, and actual verification logs for the 11 December 2026 update. Only migration 048 is new. Full dependency-backed verification remains blocked in the preparation environment; use the existing Windows commands with preserved local configuration.
+
 # Master project — Client catalogue review
 
 Client handover received 2026-12-09: 169 candidates / 197 source records. Open `/admin/catalogue/handover` as Owner after `npm run typecheck && npm run local:start`. No new migration; if earlier migrations 037–039 have not been applied, use `npm run db:migrate` once. Keep `.env.local` and SSL certificate.
@@ -156,3 +160,6 @@ Owner: `/admin/print-centre/profiles` extends the existing Print Centre. After s
 
 ## Approved marketplace storefront
 The supplied reference is now the locked visual target. See `docs/approved-storefront/` for the full requirements, visual spec, asset manifest, acceptance audit and test report. Apply migration 047 only after staging verification. Use `/admin/marketplace` for motion, privacy-safe activity and optional sections, `/admin/campaigns` for scheduled banners. Preserve existing `.env.local`, database certificate and local-only `private-merchant/gst-profile.json` (intentionally excluded from this archive). Do not run setup again. Full production compilation and provider commissioning remain mandatory before launch.
+
+### Master .16 — campaign revisions and approved offers
+Migration 049 adds campaign history, mobile art, coupon-linked campaigns, explicit technical SKU relationships and Owner date-range financial evidence. See `docs/merchandising-phase/IMPLEMENTATION_REPORT.md` for actual scope and verification. Existing invoice, reservation and provider implementations are unchanged. Run migration only after backup and separate staging verification; no full setup. Full Next.js build and live integration verification still pending.

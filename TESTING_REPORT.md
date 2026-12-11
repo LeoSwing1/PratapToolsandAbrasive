@@ -59,3 +59,6 @@ Latest tests and limitations: `docs/advanced-operations/TESTING_EVIDENCE.md`. 21
 
 ## Approved storefront phase
 See `docs/approved-storefront/TESTING.md`, `NODE_TEST_OUTPUT.txt` and `ISOLATED_LAYOUT_RESULTS.json`. Isolated render checks are not Next.js browser acceptance or production performance measurements. No live provider operations, database migration or deployment were performed.
+
+## Master .16 update
+See `docs/merchandising-phase/` for actual command transcripts. 270/270 offline tests passed, 219 TS source files passed syntax checks, three helper modules passed independent strict typecheck. Full typecheck, build, PDF rendering, browser and database execution are not verified. New rollback-only staging SQL included.

@@ -1,0 +1,5 @@
+{
+  "historical_migrations_unchanged": 47,
+  "catalogue_files_unchanged": 44,
+  "new_migration": "048_marketplace_revision_pairs.sql"
+}

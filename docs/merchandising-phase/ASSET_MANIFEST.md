@@ -1,0 +1,3 @@
+- public/marketplace/combo-workshop.webp: 2172 × 724, generated original editorial still life, compressed WebP. For combination banner only, not SKU identification, actual bundle contents or safety guidance.
+- public/marketplace/combo-workshop-mobile.webp: 960 × 444, crop of same original artwork optimized for mobile.
+- Existing hero, category illustrations, approved Pratap logo and catalogue files retained. Other original HD category/campaign assets and authorized manufacturer logos remain outstanding. No new product SKU photography is represented as verified.

@@ -1,0 +1,164 @@
+[
+  {
+    "viewport": 320,
+    "documentWidth": 320,
+    "heroWidth": 320,
+    "heroHeight": 300,
+    "brokenImages": 0,
+    "mode": "empty",
+    "horizontalOverflow": false
+  },
+  {
+    "viewport": 360,
+    "documentWidth": 360,
+    "heroWidth": 360,
+    "heroHeight": 300,
+    "brokenImages": 0,
+    "mode": "empty",
+    "horizontalOverflow": false
+  },
+  {
+    "viewport": 390,
+    "documentWidth": 390,
+    "heroWidth": 390,
+    "heroHeight": 300,
+    "brokenImages": 0,
+    "mode": "empty",
+    "horizontalOverflow": false
+  },
+  {
+    "viewport": 430,
+    "documentWidth": 430,
+    "heroWidth": 430,
+    "heroHeight": 300,
+    "brokenImages": 0,
+    "mode": "empty",
+    "horizontalOverflow": false
+  },
+  {
+    "viewport": 768,
+    "documentWidth": 768,
+    "heroWidth": 768,
+    "heroHeight": 290,
+    "brokenImages": 0,
+    "mode": "empty",
+    "horizontalOverflow": false
+  },
+  {
+    "viewport": 1024,
+    "documentWidth": 1024,
+    "heroWidth": 1024,
+    "heroHeight": 291.015625,
+    "brokenImages": 0,
+    "mode": "empty",
+    "horizontalOverflow": false
+  },
+  {
+    "viewport": 1280,
+    "documentWidth": 1280,
+    "heroWidth": 1280,
+    "heroHeight": 363.765625,
+    "brokenImages": 0,
+    "mode": "empty",
+    "horizontalOverflow": false
+  },
+  {
+    "viewport": 1440,
+    "documentWidth": 1440,
+    "heroWidth": 1440,
+    "heroHeight": 409.234375,
+    "brokenImages": 0,
+    "mode": "empty",
+    "horizontalOverflow": false
+  },
+  {
+    "viewport": 1920,
+    "documentWidth": 1920,
+    "heroWidth": 1680,
+    "heroHeight": 440,
+    "brokenImages": 0,
+    "mode": "empty",
+    "horizontalOverflow": false
+  },
+  {
+    "viewport": 320,
+    "documentWidth": 320,
+    "heroWidth": 320,
+    "heroHeight": 300,
+    "brokenImages": 0,
+    "mode": "fixture",
+    "horizontalOverflow": false
+  },
+  {
+    "viewport": 360,
+    "documentWidth": 360,
+    "heroWidth": 360,
+    "heroHeight": 300,
+    "brokenImages": 0,
+    "mode": "fixture",
+    "horizontalOverflow": false
+  },
+  {
+    "viewport": 390,
+    "documentWidth": 390,
+    "heroWidth": 390,
+    "heroHeight": 300,
+    "brokenImages": 0,
+    "mode": "fixture",
+    "horizontalOverflow": false
+  },
+  {
+    "viewport": 430,
+    "documentWidth": 430,
+    "heroWidth": 430,
+    "heroHeight": 300,
+    "brokenImages": 0,
+    "mode": "fixture",
+    "horizontalOverflow": false
+  },
+  {
+    "viewport": 768,
+    "documentWidth": 768,
+    "heroWidth": 768,
+    "heroHeight": 290,
+    "brokenImages": 0,
+    "mode": "fixture",
+    "horizontalOverflow": false
+  },
+  {
+    "viewport": 1024,
+    "documentWidth": 1024,
+    "heroWidth": 1024,
+    "heroHeight": 291.015625,
+    "brokenImages": 0,
+    "mode": "fixture",
+    "horizontalOverflow": false
+  },
+  {
+    "viewport": 1280,
+    "documentWidth": 1280,
+    "heroWidth": 1280,
+    "heroHeight": 363.765625,
+    "brokenImages": 0,
+    "mode": "fixture",
+    "horizontalOverflow": false
+  },
+  {
+    "viewport": 1440,
+    "documentWidth": 1440,
+    "heroWidth": 1440,
+    "heroHeight": 409.234375,
+    "brokenImages": 0,
+    "mode": "fixture",
+    "horizontalOverflow": false
+  },
+  {
+    "viewport": 1920,
+    "documentWidth": 1920,
+    "heroWidth": 1680,
+    "heroHeight": 440,
+    "brokenImages": 0,
+    "mode": "fixture",
+    "horizontalOverflow": false
+  }
+]
