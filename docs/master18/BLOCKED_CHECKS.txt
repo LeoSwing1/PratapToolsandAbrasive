@@ -1,0 +1,7 @@
+Dependency installation: npm install --offline --ignore-scripts --no-audit --no-fund -> ENOTCACHED for @supabase/ssr. Ordinary npm install attempt timed out.
+Build: npm run build -> next: not found.
+Typecheck: npm run typecheck -> missing next/navigation, next/link and other dependencies/types; semantic results inconclusive.
+PDF: npm run verify:pdf -> ERR_MODULE_NOT_FOUND: pdf-lib.
+Mobile: npm run verify:mobile -> optional Playwright missing.
+Visual: npm run verify:visual -> optional Playwright missing.
+No live database or provider credentials were accessed; no migration or production account changes were made.

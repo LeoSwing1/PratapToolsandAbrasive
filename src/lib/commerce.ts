@@ -1,12 +1,12 @@
 import 'server-only';
 import {z} from 'zod';
-import {db,session} from './db';
+import {portalAllowed} from './auth-recovery';import {db,session} from './db';
 import {cookies} from 'next/headers';
 import {couponCode,discountedUnit} from './coupon-core';
 import {randomUUID} from 'node:crypto';
 export const itemsSchema=z.array(z.object({id:z.string().uuid(),quantity:z.number().int().min(1).max(100)})).max(100).refine(a=>new Set(a.map(i=>i.id)).size===a.length);
 export const detailsSchema=z.object({name:z.string().trim().min(2).max(120),email:z.string().email().max(200),mobile:z.string().regex(/^[6-9]\d{9}$/),address:z.string().trim().min(8).max(500),city:z.string().trim().min(2).max(100),state:z.string().trim().min(2).max(100),pincode:z.string().regex(/^[1-9]\d{5}$/)});
-export async function cartIdentity(){const auth=await session();const {data:{user},error}=await auth.auth.getUser();if(error&&error.name!=='AuthSessionMissingError')throw Error('Session unavailable');if(user?.email_confirmed_at){const r=await db().rpc('account_cart',{uid:user.id});if(r.error||!r.data)throw Error('Account cart unavailable');return {id:z.string().uuid().parse(r.data),authenticated:true};}const jar=await cookies();const old=z.string().uuid().safeParse(jar.get('pt_cart')?.value);if(old.success)return {id:old.data,authenticated:false};const id=randomUUID();jar.set('pt_cart',id,{httpOnly:true,sameSite:'lax',secure:process.env.NODE_ENV==='production',path:'/',maxAge:2592000});return {id,authenticated:false};}
+export async function cartIdentity(){const auth=await session();const {data:{user},error}=await auth.auth.getUser();if(error&&error.name!=='AuthSessionMissingError')throw Error('Session unavailable');if(user?.email_confirmed_at&&await portalAllowed(user.id,'account')){const r=await db().rpc('account_cart',{uid:user.id});if(r.error||!r.data)throw Error('Account cart unavailable');return {id:z.string().uuid().parse(r.data),authenticated:true};}const jar=await cookies();const old=z.string().uuid().safeParse(jar.get('pt_cart')?.value);if(old.success)return {id:old.data,authenticated:false};const id=randomUUID();jar.set('pt_cart',id,{httpOnly:true,sameSite:'lax',secure:process.env.NODE_ENV==='production',path:'/',maxAge:2592000});return {id,authenticated:false};}
 export async function cartId(){return (await cartIdentity()).id;}
 export async function getCartSnapshot(id:string){const {data,error}=await db().from('carts').select('items,revision').eq('id',id).maybeSingle();if(error)throw error;return {items:itemsSchema.parse(data?.items??[]),revision:data?.revision??null};}
 export async function getCart(id:string){return (await getCartSnapshot(id)).items;}
