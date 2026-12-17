@@ -11,7 +11,7 @@ test('Cashfree selection never authorizes Razorpay commerce even with legacy cre
 });
 test('launch page and terminal activation share checkout provider gate',()=>{
  for(const path of ['src/app/admin/launch/page.tsx','scripts/activate-commerce.mjs'])assert.match(readFileSync(path,'utf8'),/prepaid&&!prepaidAvailable\(/);
- assert.equal(launchChecks({prepaid_enabled:true},{...razor,CHECKOUT_PREPAID_PROVIDER:'cashfree'}).find(x=>x.name==='Razorpay').ok,false);
+ assert.equal(launchChecks({prepaid_enabled:true},{...razor,CHECKOUT_PREPAID_PROVIDER:'cashfree'}).find(x=>x.name==='Prepaid payment provider').ok,false);
 });
 test('fresh install includes exact bulk draft migration and preflight covers recent tables',()=>{
  assert.ok(readFileSync('supabase/FRESH_INSTALL.sql','utf8').includes(readFileSync('supabase/migrations/053_bulk_handover_drafts.sql','utf8').replace(/^begin;\s*|\s*commit;\s*$/g,'').trim()));

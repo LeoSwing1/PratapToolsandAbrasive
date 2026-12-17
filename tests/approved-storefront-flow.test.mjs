@@ -13,11 +13,23 @@ test('approved storefront offers no customer sign in and keeps guest tracking',(
  assert.match(shop,/\{authenticated&&<Link className="ap-action ap-action-icononly" href="\/account\/preferences"/);
 });
 
-test('add to cart raises the thank you confirmation with an open cart action',()=>{
+test('add to cart confirms accurately, and the thank you belongs to a completed purchase',()=>{
  const shop=read('src/app/shop.tsx');
  assert.match(shop,/setConfirm\(\{id,quantity:Math\.abs\(delta\)\}\)/);
- assert.match(shop,/Thank you for shopping!/);
+ // The dialog states what actually happened: the item is in the cart, nothing is charged yet.
+ assert.match(shop,/Added to your cart/);
+ assert.doesNotMatch(shop,/Thank you for shopping!/);
  assert.match(shop,/Open Cart/);
+ assert.match(shop,/Go to cart/);
+ // The product summary the customer needs to recognise what was added.
+ assert.match(shop,/ap-confirm-name/);
+ assert.match(shop,/ap-confirm-price/);
+ assert.match(shop,/ap-confirm-qty/);
+ // The thank-you is shown once the purchase is complete, not before.
+ const paid=read('src/app/order/[id]/payment/page.tsx');
+ assert.match(paid,/Thank you for shopping!/);
+ assert.match(paid,/look forward to serving you again/);
+ assert.match(paid,/view==='paid'&&<p className="pt-payment-thanks"/);
  // buy now still bypasses the dialog and goes straight to checkout
  assert.match(shop,/if\(buyNow\)\{window\.location\.assign\('\/checkout'\);return\}/);
 });

@@ -59,3 +59,68 @@
  background:#eef2f7;border-radius:999px;padding:4px 10px;font-size:11.5px;color:#374151;
 }
 .admin-photo-hint{color:#92400e;background:#fffbeb;border-radius:4px;padding:3px 6px;font-size:11px}
+
+/* ── Master 33: guided launch control centre ─────────────────────────────── */
+.pt-launch-summary{display:grid;grid-template-columns:auto 1fr;gap:20px;align-items:center}
+.pt-launch-score{display:grid;place-items:center;gap:2px;min-width:118px;padding:16px;border-radius:14px;background:linear-gradient(135deg,#0a1c33,#163a63);color:#fff}
+.pt-launch-score strong{font-size:30px;line-height:1;font-weight:900}
+.pt-launch-score small{font-size:11px;letter-spacing:.06em;color:#a8c6e6}
+.pt-launch-verdict p{margin:0 0 7px}
+.pt-launch-ok{color:#11643a;font-weight:700}
+.pt-launch-blocked{color:#a4122b}
+.pt-launch-note{color:#5c6678;font-size:13px}
+
+.pt-launch-group h2{display:flex;align-items:baseline;gap:9px;font-size:16px;margin:0 0 10px}
+.pt-launch-group h2 small{font-weight:600;color:#5c6678;font-size:12px}
+.pt-launch-list{list-style:none;margin:0;padding:0;display:grid;gap:7px}
+.pt-launch-row{display:grid;grid-template-columns:26px 1fr auto auto;gap:11px;align-items:center;
+  padding:10px 12px;border:1px solid #e3e9f0;border-radius:11px;background:#fff}
+.pt-launch-row.is-ok{background:#f6fbf8;border-color:#cfe8dc}
+.pt-launch-row.is-blocking{background:#fff7f8;border-color:#f3ced5}
+.pt-launch-state{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;font-weight:800;font-size:14px;color:#fff;background:#8d98a6}
+.is-ok .pt-launch-state{background:#15794a}
+.is-blocking .pt-launch-state{background:#c01932}
+.is-recommended .pt-launch-state{background:#b8862b}
+.pt-launch-text{display:grid;gap:2px;min-width:0}
+.pt-launch-text strong{font-size:14px}
+.pt-launch-text small{color:#5c6678;font-size:12.5px;overflow-wrap:anywhere}
+.pt-launch-tag{font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;font-weight:800;color:#5c6678;white-space:nowrap}
+.is-blocking .pt-launch-tag{color:#c01932}
+.is-ok .pt-launch-tag{color:#15794a}
+.pt-launch-fix,.pt-launch-open{min-height:38px;padding:8px 13px;border-radius:9px;font-weight:700;font-size:12.5px;
+  white-space:nowrap;text-decoration:none;display:inline-flex;align-items:center;cursor:pointer}
+.pt-launch-fix{background:#c01932;color:#fff;border:0}
+.pt-launch-fix:hover{background:#a4122b}
+.pt-launch-open{background:#fff;color:#10243e;border:1.5px solid #c9d5e2}
+.pt-launch-fix:focus-visible,.pt-launch-open:focus-visible{outline:3px solid #007bff;outline-offset:2px}
+
+.pt-launch-scrim{position:fixed;inset:0;z-index:70;display:grid;place-items:center;padding:18px;background:#0a1c3366;backdrop-filter:blur(3px)}
+.pt-launch-dialog{background:#fff;border-radius:16px;padding:22px;max-width:520px;width:100%;box-shadow:0 20px 60px #0a1c3340}
+.pt-launch-dialog h3{margin:0 0 14px;font-size:19px}
+.pt-launch-dialog dl{margin:0 0 18px;display:grid;gap:11px}
+.pt-launch-dialog dt{font-size:10.5px;letter-spacing:.07em;text-transform:uppercase;color:#5c6678;font-weight:800}
+.pt-launch-dialog dd{margin:3px 0 0;font-size:14px;line-height:1.45}
+.pt-launch-dialog-actions{display:flex;gap:9px;flex-wrap:wrap}
+.pt-launch-go{background:#c01932;color:#fff;text-decoration:none;padding:11px 16px;border-radius:10px;font-weight:700;min-height:44px;display:inline-flex;align-items:center}
+.pt-launch-dialog-actions button{background:#fff;border:1.5px solid #c9d5e2;color:#10243e;padding:11px 16px;border-radius:10px;font-weight:700;min-height:44px;cursor:pointer}
+
+@media(max-width:720px){
+  .pt-launch-summary{grid-template-columns:1fr}
+  .pt-launch-row{grid-template-columns:24px 1fr;row-gap:8px}
+  .pt-launch-tag{grid-column:2}
+  .pt-launch-fix,.pt-launch-open{grid-column:2;justify-content:center}
+}
+
+/* ── Master 34: GST bills register ───────────────────────────────────────── */
+.pt-gst-filter{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap}
+.pt-gst-filter label{display:grid;gap:4px;font-size:12px;font-weight:700;color:#5c6678}
+.pt-gst-filter select{min-height:40px;padding:8px 10px;border:1.5px solid #c9d5e2;border-radius:9px;background:#fff}
+.pt-gst-filter button{min-height:40px;padding:9px 16px;border:0;border-radius:9px;background:#10243e;color:#fff;font-weight:700;cursor:pointer}
+.pt-gst-summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.pt-gst-summary div{padding:11px 13px;border:1px solid #e3e9f0;border-radius:11px;background:#f8fafc;display:grid;gap:3px}
+.pt-gst-summary small{font-size:10px;letter-spacing:.07em;text-transform:uppercase;color:#5c6678;font-weight:800}
+.pt-gst-summary strong{font-size:15px;color:#0d2645}
+@media(max-width:720px){
+  .pt-gst-filter{flex-direction:column;align-items:stretch}
+  .pt-gst-summary{grid-template-columns:repeat(2,minmax(0,1fr))}
+}

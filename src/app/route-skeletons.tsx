@@ -1,3 +1,4 @@
+import BrandLoader from './brand-loader';
 /* Branded loading states shown while a route streams in.
 
    Next renders the nearest loading.tsx during navigation, so these double as the page-transition
@@ -16,7 +17,7 @@ export function RailSkeleton({cards=6,heading=true}:{cards?:number;heading?:bool
 
 export function ListingSkeleton({title}:{title:string}){
  return <main className="pt-loading" aria-busy="true" aria-label={title}>
-  <div className="pt-skeleton pt-skeleton-bar" aria-hidden="true"/>
+  <BrandLoader label={title} overlay/>
   <div className="pt-skeleton-listing">
    <aside className="pt-skeleton-filters" aria-hidden="true">
     {Array.from({length:5},(_,i)=><div key={i} className="pt-skeleton pt-skeleton-filter"/>)}
@@ -29,8 +30,9 @@ export function ListingSkeleton({title}:{title:string}){
 }
 
 export function DetailSkeleton(){
- return <main className="pt-loading" aria-busy="true" aria-label="Loading product">
-  <div className="pt-skeleton pt-skeleton-bar" aria-hidden="true"/>
+ const title="Loading product";
+ return <main className="pt-loading" aria-busy="true" aria-label={title}>
+  <BrandLoader label={title} overlay/>
   <div className="pt-skeleton-detail">
    <div className="pt-skeleton pt-skeleton-photo" aria-hidden="true"/>
    <div className="pt-skeleton-lines" aria-hidden="true">
@@ -43,7 +45,7 @@ export function DetailSkeleton(){
 
 export function PanelSkeleton({title,rows=4}:{title:string;rows?:number}){
  return <main className="pt-loading" aria-busy="true" aria-label={title}>
-  <div className="pt-skeleton pt-skeleton-bar" aria-hidden="true"/>
+  <BrandLoader label={title} overlay/>
   <div className="pt-skeleton-panels">
    {Array.from({length:rows},(_,i)=><div key={i} className="pt-skeleton pt-skeleton-panel" aria-hidden="true"/>)}
   </div>

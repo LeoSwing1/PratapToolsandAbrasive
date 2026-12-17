@@ -1068,3 +1068,71 @@ body{
 @media(prefers-reduced-motion:reduce){
  .pt-intro-screen,.pt-intro-logo,.pt-intro-word,.pt-intro-tag,.pt-intro-bar,.pt-intro-bar>i,.pt-intro-ring{animation:none}
 }
+
+/* ------------------------------------------------------- payment outcome screen */
+.pt-payment-screen{max-width:720px;margin:0 auto;padding:34px clamp(16px,4vw,32px) 64px;text-align:center;position:relative}
+.pt-payment-crest{
+ width:78px;height:78px;margin:0 auto 18px;border-radius:50%;display:grid;place-items:center;color:#fff;
+ animation:pt-crest-in .5s cubic-bezier(.2,.8,.3,1) both;
+}
+.pt-payment-crest[data-view=paid]{background:linear-gradient(140deg,#0d8a4a,#16a95c);box-shadow:0 10px 30px #0d8a4a4d}
+.pt-payment-crest[data-view=pending]{background:linear-gradient(140deg,#b7791f,#d9a21b);box-shadow:0 10px 30px #b7791f40}
+.pt-payment-crest[data-view=failed]{background:linear-gradient(140deg,#b1121f,#e0182b);box-shadow:0 10px 30px #e0182b40}
+@keyframes pt-crest-in{from{transform:scale(.5);opacity:0}to{transform:none;opacity:1}}
+.pt-payment-screen h1{font-size:clamp(21px,3vw,30px);font-weight:900;letter-spacing:-.03em;margin:0 0 10px}
+.pt-payment-lede{color:#4b5563;font-size:14px;line-height:1.6;margin:0 auto 22px;max-width:52ch}
+.pt-payment-facts{
+ display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:1px;margin:0 0 22px;
+ background:#e4e8ed;border:1px solid #e4e8ed;border-radius:10px;overflow:hidden;text-align:left;
+}
+.pt-payment-facts>div{background:#fff;padding:12px 14px}
+.pt-payment-facts dt{font-size:10.5px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:#8b95a3}
+.pt-payment-facts dd{margin:4px 0 0;font-size:14px;font-weight:700;color:#16202e;word-break:break-word}
+.pt-payment-actions{display:flex;flex-wrap:wrap;gap:9px;justify-content:center;margin-bottom:18px}
+.pt-payment-actions .ap-btn[aria-disabled=true]{opacity:.6;cursor:default}
+.pt-payment-note{font-size:12.5px;color:#6b7583;max-width:52ch;margin:0 auto}
+
+/* one-shot celebration on a confirmed order */
+.pt-celebrate{position:absolute;inset:-10px 0 auto;height:340px;overflow:hidden;pointer-events:none;z-index:0}
+.pt-celebrate>i{
+ position:absolute;top:-14px;width:7px;height:12px;border-radius:2px;opacity:0;
+ background:#e0182b;animation:pt-confetti 2.4s cubic-bezier(.3,.5,.4,1) forwards;
+}
+.pt-celebrate>i:nth-child(3n){background:#0e2a5c;width:6px;height:6px;border-radius:50%}
+.pt-celebrate>i:nth-child(3n+1){background:#2f9bff}
+@keyframes pt-confetti{
+ 0%{opacity:0;transform:translateY(-10px) rotate(0)}
+ 12%{opacity:1}
+ 100%{opacity:0;transform:translateY(320px) rotate(420deg)}
+}
+@media(prefers-reduced-motion:reduce){
+ .pt-payment-crest{animation:none}
+ .pt-celebrate{display:none}
+}
+
+/* ------------------------------------------------------------- order timeline */
+.pt-timeline-card{position:relative}
+.pt-timeline{list-style:none;margin:14px 0 18px;padding:0;display:grid;gap:0}
+.pt-timeline li{display:grid;grid-template-columns:26px minmax(0,1fr);gap:12px;position:relative;padding-bottom:16px}
+.pt-timeline li:last-child{padding-bottom:0}
+.pt-timeline li:not(:last-child):before{
+ content:'';position:absolute;left:12px;top:22px;bottom:0;width:2px;background:#e1e6ec;border-radius:2px;
+}
+.pt-timeline li[data-state=done]:not(:last-child):before{background:#16a95c}
+.pt-timeline-dot{
+ width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:#fff;
+ border:2px solid #d7dde5;color:#fff;z-index:1;
+}
+.pt-timeline li[data-state=done] .pt-timeline-dot{background:#16a95c;border-color:#16a95c}
+.pt-timeline li[data-state=current] .pt-timeline-dot{
+ background:#fff;border-color:#e0182b;box-shadow:0 0 0 4px #e0182b1f;
+}
+.pt-timeline li[data-state=problem] .pt-timeline-dot{background:#e0182b;border-color:#e0182b}
+.pt-timeline-body{display:grid;gap:2px;min-width:0;padding-top:1px}
+.pt-timeline-body strong{font-size:13.5px;font-weight:700;color:#16202e;line-height:1.3}
+.pt-timeline li[data-state=pending] .pt-timeline-body strong{color:#98a1ad;font-weight:600}
+.pt-timeline-body time{font-size:12px;color:#4b5563}
+.pt-timeline-body small{font-size:11.5px;color:#6b7583;line-height:1.35}
+.pt-timeline-waiting{color:#a3abb6;font-style:italic}
+.pt-timeline li[data-state=problem] .pt-timeline-body strong{color:#b1121f}
+@media(prefers-reduced-motion:reduce){.pt-timeline li[data-state=current] .pt-timeline-dot{box-shadow:none}}

@@ -5,6 +5,9 @@ upgrade), [`docs/master31/VERIFICATION.md`](docs/master31/VERIFICATION.md) (what
 was not, and the genuine launch blockers), [`INTEGRATIONS.md`](INTEGRATIONS.md) (every provider and
 its real configuration state).
 
+**Master 32** — Cashfree customer checkout (sandbox-gated, fixture-tested) and the order
+timeline. See [`docs/master32/UPGRADE.md`](docs/master32/UPGRADE.md). 382/382 tests.
+
 **Master 31** — hover mega menus, cinematic welcome screen, branded route loading, offers filter
 fix, outage-vs-empty states, upgraded photograph intake. 354/354 tests, clean build, no new
 migration (058 remains current).

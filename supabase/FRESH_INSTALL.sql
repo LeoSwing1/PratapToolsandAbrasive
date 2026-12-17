@@ -2889,4 +2889,180 @@ end;$$;
 revoke execute on function public.claim_guest_tracking_refresh(uuid) from public,anon,authenticated;
 grant execute on function public.claim_guest_tracking_refresh(uuid) to service_role;
 
+-- ===== 059_launch_readiness_detail.sql =====
+-- Master 33: the guided launch control centre has to tell the owner *why* a step is blocked and
+-- which field fixes it, not only that something is wrong.
+--
+-- This is deliberately a second, additive function rather than a rewrite of launch_readiness():
+-- the existing checklist keeps working untouched, and a workspace that has not yet applied this
+-- migration shows the new rows as "not available" instead of failing.
+--
+-- plpgsql, not sql, because the migration bookkeeping table is created by scripts/db-migrate.mjs
+-- rather than by a migration, so it is absent on a database set up another way. A planner-time
+-- reference would make the whole function unusable there; to_regclass keeps it optional.
+create function public.launch_readiness_detail() returns jsonb language plpgsql stable
+ set search_path = public as $$
+declare
+ schema_version integer := null;
+begin
+ if to_regclass('pratap_internal.migrations') is not null then
+  execute 'select count(*)::int from pratap_internal.migrations' into schema_version;
+ end if;
+
+ return jsonb_build_object(
+  -- Business identity, as it appears on the storefront, invoices and emails.
+  'seller_name',       (select nullif(trim(seller_name),'')    from billing_settings where id),
+  'seller_address',    (select nullif(trim(seller_address),'') from billing_settings where id),
+  'seller_gstin',      (select nullif(trim(gstin),'')          from billing_settings where id),
+  'seller_state_code', (select nullif(trim(state_code),'')     from billing_settings where id),
+  'support_email',     (select nullif(trim(coalesce(support_email,'')),'') from storefront_content where id),
+  'support_phone',     (select nullif(trim(coalesce(support_phone,'')),'') from storefront_content where id),
+
+  -- Catalogue completeness, counted over published products only.
+  -- gallery is text[]; specifications is jsonb. Both are counted as "present when non-empty".
+  'products_with_photo',    (select count(*) from products
+      where active and coalesce(array_length(gallery,1),0) > 0),
+  'products_missing_photo', (select count(*) from products
+      where active and coalesce(array_length(gallery,1),0) = 0),
+  'products_missing_specs', (select count(*) from products
+      where active and coalesce(jsonb_array_length(coalesce(specifications,'[]'::jsonb)),0) = 0),
+  'products_missing_price', (select count(*) from products where active and coalesce(price_paise,0) <= 0),
+  'products_out_of_stock',  (select count(*) from products where active and coalesce(stock,0) <= 0),
+
+  -- Reference catalogue: reviewed models, and how many have reached the sellable catalogue.
+  'reference_models',     (select count(*) from catalogue_references),
+  'reference_reviewed',   (select count(*) from catalogue_references where visible),
+  'reference_with_photo', (select count(*) from catalogue_references where image_path is not null),
+  'reference_published',  (select count(*) from catalogue_references r
+      where exists (select 1 from products p where p.active and upper(p.sku) = upper(r.proposed_sku))),
+
+  -- Who can operate the workspace besides the owner.
+  'staff_accounts', (select count(*) from staff_access where enabled),
+
+  -- Applied migrations, so the dashboard can say plainly that the database is behind the code.
+  'schema_version', schema_version
+ );
+end $$;
+
+revoke all on function public.launch_readiness_detail() from public, anon, authenticated;
+grant execute on function public.launch_readiness_detail() to service_role;
+
+comment on function public.launch_readiness_detail() is
+ 'Owner launch control centre detail. Service role only. Contains no customer information.';
+
+-- ===== 060_payment_environment_isolation.sql =====
+-- Master 33, audit finding: an order recorded which gateway reference it used, but not which
+-- provider or which environment produced it. Without that, a sandbox payment is indistinguishable
+-- from a real one once it is stored, and nothing stops a test order from generating a GST invoice,
+-- a shipment, a finance entry or a printed label.
+--
+-- Two parts:
+--   1. Persist provider, environment and the verified evidence against every order.
+--   2. Enforce the isolation in the database, not in application code, so no route, job or script
+--      can produce commercial records for a sandbox order even by mistake.
+
+alter table public.orders
+ add column payment_provider text
+  check (payment_provider is null or payment_provider in ('cod','cashfree','razorpay')),
+ add column payment_environment text not null default 'none'
+  check (payment_environment in ('none','sandbox','production')),
+ add column payment_evidence jsonb;
+
+comment on column public.orders.payment_environment is
+ 'none for COD, otherwise the environment that produced the payment. Sandbox orders are barred from commercial records.';
+comment on column public.orders.payment_evidence is
+ 'Provider-verified evidence as read back from the provider, never the webhook body alone.';
+
+create index orders_environment_idx on public.orders(payment_environment)
+ where payment_environment = 'sandbox';
+
+-- A sandbox order must never reach billing, fulfilment, finance or printing.
+create function public.guard_sandbox_isolation() returns trigger language plpgsql
+ set search_path = public as $$
+declare env text;
+begin
+ if new.order_id is null then return new; end if;
+ select payment_environment into env from orders where id = new.order_id;
+ if env = 'sandbox' then
+  raise exception 'Sandbox order % cannot generate commercial % records', new.order_id, tg_table_name
+   using errcode = 'check_violation';
+ end if;
+ return new;
+end $$;
+
+comment on function public.guard_sandbox_isolation() is
+ 'Blocks sandbox-environment orders from producing invoices, shipments, finance entries or print jobs.';
+
+create trigger invoices_no_sandbox       before insert on public.invoices
+ for each row execute function public.guard_sandbox_isolation();
+create trigger shipments_no_sandbox      before insert on public.shipments
+ for each row execute function public.guard_sandbox_isolation();
+create trigger finance_entries_no_sandbox before insert on public.finance_entries
+ for each row execute function public.guard_sandbox_isolation();
+create trigger print_jobs_no_sandbox     before insert on public.print_jobs
+ for each row execute function public.guard_sandbox_isolation();
+
+-- An order's environment is decided when the payment is created and must not drift afterwards:
+-- flipping a sandbox order to production would walk it straight past the triggers above.
+create function public.guard_environment_immutable() returns trigger language plpgsql
+ set search_path = public as $$
+begin
+ if old.payment_environment is distinct from new.payment_environment
+    and old.payment_environment <> 'none' then
+  raise exception 'Payment environment cannot change from % to %', old.payment_environment, new.payment_environment
+   using errcode = 'check_violation';
+ end if;
+ return new;
+end $$;
+
+create trigger orders_environment_immutable before update on public.orders
+ for each row execute function public.guard_environment_immutable();
+
+-- Existing orders predate this column and keep 'none', which the triggers ignore. Nothing is
+-- reclassified: the environment of a historical payment is not inferred from its reference.
+
+-- ===== 061_sandbox_pre_order_isolation.sql =====
+-- Master 34, critical audit finding.
+--
+-- Migration 060 barred a sandbox order from producing invoices, shipments, finance entries and
+-- print jobs — but only after the order already existed. The order itself was still created and
+-- its FIFO stock already allocated, because the checkout route resolved the payment environment
+-- *after* calling place_order_v3.
+--
+-- The correction is to make a sandbox payment incapable of becoming a commercial order at all.
+-- Sandbox payments belong to the owner's isolated lab, which has its own tables and never writes
+-- to orders. This is enforced here rather than only in the route, so no code path, job or script
+-- can produce one.
+
+create function public.guard_no_sandbox_order() returns trigger language plpgsql
+ set search_path = public as $$
+begin
+ if new.payment_environment = 'sandbox' then
+  raise exception 'A sandbox payment cannot create a commercial order. Sandbox runs belong to the owner payment lab.'
+   using errcode = 'check_violation';
+ end if;
+ return new;
+end $$;
+
+comment on function public.guard_no_sandbox_order() is
+ 'Sandbox payments never become commercial orders; inventory is therefore never allocated to one.';
+
+create trigger orders_no_sandbox_insert before insert on public.orders
+ for each row execute function public.guard_no_sandbox_order();
+
+-- Defence in depth. If an order were ever marked sandbox by some future path, it must still be
+-- unable to move stock or raise operational work. 060 already covers invoices, shipments,
+-- finance entries and print jobs; these are the remaining commercial effects.
+create trigger lot_movements_no_sandbox before insert on public.inventory_lot_movements
+ for each row execute function public.guard_sandbox_isolation();
+create trigger owner_alerts_no_sandbox before insert on public.owner_alerts
+ for each row execute function public.guard_sandbox_isolation();
+
+-- Verified payment evidence is stamped when it is read back from the provider, so a later reader
+-- can tell a verified capture from one that was merely recorded.
+alter table public.orders add column payment_verified_at timestamptz;
+
+comment on column public.orders.payment_verified_at is
+ 'Set when provider evidence was read back and validated, not when a webhook arrived.';
+
 commit;

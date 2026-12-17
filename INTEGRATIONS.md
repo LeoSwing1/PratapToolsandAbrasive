@@ -19,7 +19,7 @@ Legend: ✅ done · ⚙️ code ready, needs credentials/switch · ⛔ not start
 | 2 | Supabase auth | ✅ | ⚙️ `PT_ADMIN_EMAIL` empty — no owner account | ⛔ |
 | 3 | Brevo email | ✅ | ✅ key, sender, from-address | ⚙️ no mail sent from here |
 | 4 | Shiprocket | ✅ | ⛔ email, password, pickup location, pincode all empty; `SHIPROCKET_ENABLED=false` | ⛔ |
-| 5 | Cashfree | ⚙️ owner sandbox lab only | ⛔ client id/secret empty | ⛔ |
+| 5 | Cashfree | ✅ customer checkout built (session, return, signed webhook, refunds, outcome screens) | ⛔ sandbox client id/secret empty | ⛔ fixtures only |
 | 6 | Razorpay | ✅ complete end to end | ⛔ all three keys empty | ⛔ |
 | 7 | WhatsApp Cloud API | ✅ | ⛔ empty, `WHATSAPP_ENABLED=false` | ⛔ |
 | 8 | Print agent | ✅ | ⛔ `PRINT_AGENT_ENABLED=false`, token empty | ⛔ |
@@ -36,25 +36,22 @@ Legend: ✅ done · ⚙️ code ready, needs credentials/switch · ⛔ not start
 
 ## The payment situation, in plain terms
 
-`CHECKOUT_PREPAID_PROVIDER=cashfree`, but what exists for Cashfree is an **owner-facing sandbox
-lab** (`cashfree_sandbox_runs`, gated to `NODE_ENV=development`) for proving the provider
-responds. There is **no customer-facing Cashfree path**: no payment-session creation, no return
-URL, no webhook. `prepaidAvailable()` returns true only for Razorpay, and the checkout client
-loads Razorpay's script. So prepaid checkout is currently hidden and **the shop can take COD
-only**.
+Cashfree is the selected provider and the **customer checkout path now exists**: payment-session
+creation, SDK handoff, return-URL verification, signed webhook, refunds and the paid / pending /
+failed screens. It is gated to the sandbox by `checkoutMode()`, which needs
+`CASHFREE_CHECKOUT_ENABLED=true` plus sandbox credentials, and will only ever reach production
+when live credentials exist **and** `CASHFREE_PRODUCTION_APPROVED=true` — two separate switches.
 
-Two ways forward:
+What is missing is **credentials**: `CASHFREE_SANDBOX_CLIENT_ID` and `_SECRET` are empty, so not
+one call has been made to Cashfree from any environment. The protocol is covered by 20 fixture
+tests that assert the request shape and reject bad responses, but a fixture is not a connection.
 
-* **Razorpay** — complete in code today. Add `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`,
-  `RAZORPAY_WEBHOOK_SECRET`, register the webhook at `<APP_ORIGIN>/api/payments/webhook`, set
-  `CHECKOUT_PREPAID_PROVIDER=razorpay`. Roughly a day including testing.
-* **Cashfree** — after PNB verification and merchant approval, the customer path still has to be
-  built: order + session creation, return handling, signed webhook with idempotency, and the
-  success / failure / pending / retry screens, mirroring the existing Razorpay webhook. The
-  sandbox adapter (`src/lib/cashfree-sandbox.ts`) already has the HTTP client, idempotency keys,
-  amount matching and evidence validation to build on.
+To take the first real sandbox payment: add the two sandbox keys and `APP_ORIGIN`, set
+`CASHFREE_CHECKOUT_ENABLED=true`, register the webhook at
+`<APP_ORIGIN>/api/payments/cashfree/webhook`, and place a test order. Production stays off until
+PNB verification and merchant approval, as instructed.
 
-Production payments stay disabled either way until merchant approval, as instructed.
+Razorpay remains wired and unused; nothing falls back to it while Cashfree is selected.
 
 ## Order to switch things on
 
