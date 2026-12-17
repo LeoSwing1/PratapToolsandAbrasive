@@ -1,0 +1,184 @@
+
+> pratap-tools@1.0.0-master.23 test:workflow
+> node --experimental-strip-types --test tests/department-workflow.test.mjs tests/employee-training.test.mjs tests/single-operations.test.mjs tests/automatic-training.test.mjs
+
+TAP version 13
+# (node:4390) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:4390) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///tmp/p23/src/lib/training-worker-core.ts is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to /tmp/p23/package.json.
+# Subtest: automatic training requires local development and both independent opt-ins
+ok 1 - automatic training requires local development and both independent opt-ins
+  ---
+  duration_ms: 0.829389
+  type: 'test'
+  ...
+# Subtest: automatic cod training stops at every human checkpoint
+ok 2 - automatic cod training stops at every human checkpoint
+  ---
+  duration_ms: 0.745841
+  type: 'test'
+  ...
+# Subtest: automatic prepaid training stops at every human checkpoint
+ok 3 - automatic prepaid training stops at every human checkpoint
+  ---
+  duration_ms: 0.223382
+  type: 'test'
+  ...
+# Subtest: batch reports stale revisions and failures without blocking later scenarios
+ok 4 - batch reports stale revisions and failures without blocking later scenarios
+  ---
+  duration_ms: 1.899487
+  type: 'test'
+  ...
+# Subtest: test worker is isolated, token-protected, and uses compare-and-swap and owner authorization
+ok 5 - test worker is isolated, token-protected, and uses compare-and-swap and owner authorization
+  ---
+  duration_ms: 0.351207
+  type: 'test'
+  ...
+# Subtest: sign-in authorization uses provider-returned identity rather than re-reading the new cookie
+ok 6 - sign-in authorization uses provider-returned identity rather than re-reading the new cookie
+  ---
+  duration_ms: 0.19604
+  type: 'test'
+  ...
+# (node:4391) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:4391) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///tmp/p23/src/lib/workflow-test-core.ts is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to /tmp/p23/package.json.
+# Subtest: isolated cod order through delivery without external calls
+ok 7 - isolated cod order through delivery without external calls
+  ---
+  duration_ms: 1.560878
+  type: 'test'
+  ...
+# Subtest: isolated prepaid order through delivery without external calls
+ok 8 - isolated prepaid order through delivery without external calls
+  ---
+  duration_ms: 0.290004
+  type: 'test'
+  ...
+# Subtest: test lab denies incorrect actor and dummy credential mismatch and repeat orders
+ok 9 - test lab denies incorrect actor and dummy credential mismatch and repeat orders
+  ---
+  duration_ms: 0.206476
+  type: 'test'
+  ...
+# Subtest: stock adjustment needs owner approval, not stock staff approval
+ok 10 - stock adjustment needs owner approval, not stock staff approval
+  ---
+  duration_ms: 0.201609
+  type: 'test'
+  ...
+# Subtest: dummy credentials are not live configuration
+ok 11 - dummy credentials are not live configuration
+  ---
+  duration_ms: 2.609151
+  type: 'test'
+  ...
+# Subtest: department SQL has restrictive permission gates and no staff admin grant
+ok 12 - department SQL has restrictive permission gates and no staff admin grant
+  ---
+  duration_ms: 0.446273
+  type: 'test'
+  ...
+# Subtest: packing documents omit customer data and dispatch documents carry actual COD collection and AWB
+ok 13 - packing documents omit customer data and dispatch documents carry actual COD collection and AWB
+  ---
+  duration_ms: 0.371068
+  type: 'test'
+  ...
+# Subtest: test lab is owner-only development and simulation has no server side IO
+ok 14 - test lab is owner-only development and simulation has no server side IO
+  ---
+  duration_ms: 0.234469
+  type: 'test'
+  ...
+# (node:4397) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:4397) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///tmp/p23/src/lib/workflow-test-core.ts is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to /tmp/p23/package.json.
+# Subtest: shared workflow role-specific progression cod
+ok 15 - shared workflow role-specific progression cod
+  ---
+  duration_ms: 1.495568
+  type: 'test'
+  ...
+# Subtest: shared workflow role-specific progression prepaid
+ok 16 - shared workflow role-specific progression prepaid
+  ---
+  duration_ms: 0.200366
+  type: 'test'
+  ...
+# Subtest: projections restrict training views to each department
+ok 17 - projections restrict training views to each department
+  ---
+  duration_ms: 0.871233
+  type: 'test'
+  ...
+# Subtest: employee provisioning authorizes owner, never overwrites existing identities, and checks role before password reset
+ok 18 - employee provisioning authorizes owner, never overwrites existing identities, and checks role before password reset
+  ---
+  duration_ms: 0.482028
+  type: 'test'
+  ...
+# Subtest: training persistence is isolated, optimistic and audited
+ok 19 - training persistence is isolated, optimistic and audited
+  ---
+  duration_ms: 0.499053
+  type: 'test'
+  ...
+# Subtest: shared scenario identifiers are unique and dummy-labelled
+ok 20 - shared scenario identifiers are unique and dummy-labelled
+  ---
+  duration_ms: 0.24146
+  type: 'test'
+  ...
+# (node:4423) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:4423) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///tmp/p23/src/lib/employee-core.ts is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to /tmp/p23/package.json.
+# Subtest: one Operations assignment authorizes all workstations but no owner or arbitrary role
+ok 21 - one Operations assignment authorizes all workstations but no owner or arbitrary role
+  ---
+  duration_ms: 1.010977
+  type: 'test'
+  ...
+# Subtest: new employee inputs require operations assignment
+ok 22 - new employee inputs require operations assignment
+  ---
+  duration_ms: 0.528089
+  type: 'test'
+  ...
+# Subtest: combined operator completes cod workflow with owner and test worker controls separate
+ok 23 - combined operator completes cod workflow with owner and test worker controls separate
+  ---
+  duration_ms: 0.826054
+  type: 'test'
+  ...
+# Subtest: combined operator completes prepaid workflow with owner and test worker controls separate
+ok 24 - combined operator completes prepaid workflow with owner and test worker controls separate
+  ---
+  duration_ms: 0.193827
+  type: 'test'
+  ...
+# Subtest: migration enforces singleton, role separation and no destructive identity changes
+ok 25 - migration enforces singleton, role separation and no destructive identity changes
+  ---
+  duration_ms: 1.510652
+  type: 'test'
+  ...
+1..25
+# tests 25
+# suites 0
+# pass 25
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 284.141847

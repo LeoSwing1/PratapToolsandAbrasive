@@ -166,3 +166,10 @@ Migration 049 adds campaign history, mobile art, coupon-linked campaigns, explic
 
 ## Master 17 — Mobile interaction overhaul
 See `docs/mobile-overhaul/TESTING.md`. No new migrations or provider changes. Run the normal local verification chain, then `npm run verify:mobile` after optional Playwright installation.
+
+
+## Master 27: supplier delivery and publication readiness
+See `docs/master27/RELEASE.md`. Migration 055 is incremental. The combined Operations account can submit a multi-SKU physical delivery; the owner still approves each cost and receipt. Release uses checked snapshots and requires owner confirmation. Private price-sheet crops are unverified, not deployable assets.
+
+## Master 29
+See [release and installation notes](docs/master29/RELEASE.md). Existing installations must use the incremental migrator, not FRESH_INSTALL.sql.

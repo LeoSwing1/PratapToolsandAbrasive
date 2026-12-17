@@ -13,7 +13,7 @@ export async function sendOwnerAlert(){
  try{
   if(a.recipient!==to||a.sender!==from){await finish({status:'review',error:'Recipient or sender changed after initial claim'});return {status:'review'};}
   const attachments=a.kind==='invoice'&&process.env.OWNER_INVOICE_ATTACHMENTS==='true'?[{filename:'invoice.pdf',content:(await invoicePdf(await checked(d.from('invoices').select('*').eq('order_id',a.order_id).single()))).toString('base64')}]:undefined;
-  const response=await sendTransactional({from:a.sender,to:[a.recipient],subject:'Pratap Tools — '+title,text:`${title}\nOrder: ${a.order_id}\n${detail}\nOpen the authenticated admin workspace for details.`,attachments},'pt-owner-'+a.id);
+  const response=await sendTransactional({from:a.sender,to:[a.recipient],subject:'NEW PRATAP TOOL & ABRASIVE — '+title,text:`${title}\nOrder: ${a.order_id}\n${detail}\nOpen the authenticated admin workspace for details.`,attachments},'pt-owner-'+a.id);
   if(response.status===429&&a.attempts<3){await finish({status:'retry',next_attempt_at:new Date(Date.now()+300000*a.attempts).toISOString(),error:'Provider rate limit'});return {status:'retry'};}
   if(!response.ok)throw Error('Provider rejected request');const result=await response.json();if(typeof result.id!=='string')throw Error('Acceptance not confirmed');
   await finish({status:'accepted',provider_id:result.id,error:null});return {status:'accepted'};

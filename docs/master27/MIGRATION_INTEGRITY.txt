@@ -1,0 +1,1 @@
+All 54 Master 26 migration files are byte-identical. Migration 055 is new. Not executed against PostgreSQL in this environment.

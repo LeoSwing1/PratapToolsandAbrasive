@@ -1,0 +1,4 @@
+import 'server-only';
+import {db} from './db';
+// Only the existing approved candidate-to-product relationship can turn an enquiry into a shopping link.
+export async function referenceShoppingLinks(rows:{candidate_key:string}[]){const links=new Map<string,string>();if(!rows.length)return links;const reviews=await db().from('catalogue_reviews').select('candidate_key,product_id').eq('stage','published').in('candidate_key',rows.map(r=>r.candidate_key));if(reviews.error||!reviews.data?.length)return links;const ids=reviews.data.map(r=>r.product_id).filter(Boolean);if(!ids.length)return links;const products=await db().from('products').select('id').eq('active',true).in('id',ids);if(products.error)return links;const active=new Set(products.data?.map(p=>p.id)??[]);for(const r of reviews.data)if(active.has(r.product_id))links.set(r.candidate_key,'/product/'+r.product_id);return links;}

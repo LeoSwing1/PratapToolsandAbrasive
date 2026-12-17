@@ -1,3 +1,4 @@
+import {prepaidAvailable,selectedPrepaidProvider} from './cashfree-lab-core.ts';
 export type LaunchData={administrators:number;published_products:number;sellable_products:number;products_missing_hsn:number;active_zones:number;cod_zones:number;unmapped_zones:number;checkout_enabled:boolean;prepaid_enabled:boolean;destination_guard:boolean;billing_approved:boolean;automation_enabled:boolean;auto_invoice:boolean;auto_shipment:boolean;package_profiles:number;last_worker_finished:string|null;last_worker_status:string|null;jobs_review:number;owner_alerts_review:number;print_jobs_waiting:number;media_bucket:boolean};
 export function launchChecks(d:LaunchData,env:Record<string,string|undefined>,now=Date.now()){
  const present=(...keys:string[])=>keys.every(k=>!!env[k]?.trim());
@@ -8,7 +9,7 @@ export function launchChecks(d:LaunchData,env:Record<string,string|undefined>,no
  {name:'Delivery and GST destinations',ok:d.active_zones>0&&d.unmapped_zones===0,detail:`${d.active_zones} active, ${d.cod_zones} COD; ${d.unmapped_zones} without state mapping`,href:'/admin/settings/delivery'},
  {name:'Approved billing',ok:d.billing_approved,detail:'Seller and fee tax policy',href:'/admin/settings'},
  {name:'Checkout',ok:d.checkout_enabled&&d.destination_guard,detail:'Approved pricing and destination verification',href:'/admin/settings'},
- {name:'Razorpay',ok:d.prepaid_enabled&&present('RAZORPAY_KEY_ID','RAZORPAY_KEY_SECRET','RAZORPAY_WEBHOOK_SECRET'),detail:'Configuration only; verify payment capture and webhook separately',href:'/admin/integrations'},
+ {name:'Razorpay',ok:d.prepaid_enabled&&prepaidAvailable(env),detail:selectedPrepaidProvider(env)==='razorpay'?'Configuration only; verify payment capture and webhook separately':'Razorpay not selected; Cashfree sandbox cannot authorize commercial prepaid checkout',href:'/admin/integrations'},
  {name:'Shiprocket',ok:env.SHIPROCKET_ENABLED==='true'&&present('SHIPROCKET_EMAIL','SHIPROCKET_PASSWORD','SHIPROCKET_PICKUP_LOCATION','SHIPROCKET_PICKUP_PINCODE')&&d.package_profiles>0,detail:`${d.package_profiles} approved profiles; verify provider separately`,href:'/admin/fulfillment'},
  {name:'Brevo owner notifications',ok:env.EMAIL_PROVIDER==='brevo'&&env.OWNER_NOTIFICATIONS_ENABLED==='true'&&present('BREVO_API_KEY','NOTIFICATION_FROM','OWNER_NOTIFICATION_EMAIL'),detail:'Configuration only; send and receive a test email',href:'/admin/owner'},
  {name:'Automatic billing and fulfillment',ok:d.automation_enabled&&d.auto_invoice&&d.auto_shipment,detail:'Saved processing policies',href:'/admin/automation'},

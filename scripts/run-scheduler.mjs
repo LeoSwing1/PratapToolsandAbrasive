@@ -6,7 +6,7 @@ if(!secret||secret.length<32)throw Error('Configure CRON_SECRET (at least 32 cha
 const options=schedulerOptions(process.env),stopController=new AbortController();
 for(const signal of ['SIGINT','SIGTERM'])process.on(signal,()=>stopController.abort());
 let delay=options.interval,lastSignature='',lastLog=0;
-console.log(`Pratap Tools scheduler active (${options.level}; ${options.interval/1000}–${options.max/1000}s adaptive polling). Full cycle history is stored in the admin workspace.`);
+console.log(`NEW PRATAP TOOL & ABRASIVE scheduler active (${options.level}; ${options.interval/1000}–${options.max/1000}s adaptive polling). Full cycle history is stored in the admin workspace.`);
 while(!stopController.signal.aborted){
  let cycle;
  try{

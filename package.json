@@ -1,6 +1,6 @@
 {
   "name": "pratap-tools",
-  "version": "1.0.0-master.18",
+  "version": "1.0.0-master.29",
   "private": true,
   "scripts": {
     "dev": "next dev",
@@ -9,7 +9,7 @@
     "typecheck": "tsc --noEmit",
     "test": "node --experimental-strip-types --test tests/*.test.mjs",
     "worker": "node --env-file=.env.local scripts/run-scheduler.mjs",
-    "preflight": "node --env-file=.env.local scripts/preflight.mjs",
+    "preflight": "node --env-file=.env.local --experimental-strip-types scripts/preflight.mjs",
     "admin:grant": "node --env-file=.env.local scripts/grant-admin.mjs",
     "email:test": "node --env-file=.env.local --experimental-strip-types scripts/test-owner-email.mjs",
     "setup:local": "node scripts/setup-local.mjs",
@@ -37,7 +37,8 @@
     "verify:visual": "node scripts/visual-regression.mjs",
     "verify:mobile": "node scripts/verify-mobile.mjs",
     "admin:verify": "node --env-file=.env.local scripts/verify-owner.mjs",
-    "verify:auth": "node --experimental-strip-types --test tests/master18-auth.test.mjs"
+    "verify:auth": "node --experimental-strip-types --test tests/master18-auth.test.mjs",
+    "catalogue:photo-audit": "node --experimental-strip-types scripts/audit-photo-candidates.mjs"
   },
   "dependencies": {
     "next": "^16.0.0",

@@ -2,7 +2,7 @@
 -- Run once. No business data, products, admin accounts, approved prices or credentials are invented.
 begin;
 set local search_path=public;
-do $$ declare t text; begin foreach t in array array['admins','products','orders','order_items','jobs','delivery_zones','carts','order_documents','payment_events','commerce_settings','shipments','shipment_packages','billing_settings','invoice_counters','invoices','print_jobs','payment_reviews','operation_signals','storefront_content','stock_adjustments','product_reviews','automation_settings','fulfillment_approvals','automation_runs','automation_audit','billing_destinations','owner_alerts','payment_reconciliation','finance_entries','return_requests','refund_jobs','commerce_audit','shipment_status_events','operations_lane','fulfillment_rules','fulfillment_checks','catalogue_signals','customer_carts','customer_sync_signals','storefront_campaigns','category_artwork','customer_wishlist','customer_addresses','business_pages','newsletter_subscriptions','customer_content_audit','coupons','bank_statement_lines','staff_access','cart_reminder_preferences','cart_reminder_jobs','owner_whatsapp_jobs','reverse_shipments','owner_daily_reports','customer_whatsapp_preferences','customer_whatsapp_jobs','mixed_package_profiles','bank_settlement_batches','bank_settlement_allocations','credit_notes','credit_note_counters','staff_stock_requests','training_runs','training_events','shop_brands','shop_categories','catalogue_reviews','product_costs','pricing_audit','print_devices','inventory_hourly_reports','courier_preference','stock_receipts','stock_receipt_costs','stock_thresholds','offline_prices','merchant_profile','merchant_provider_review','merchant_review_audit','inventory_lots','inventory_lot_movements','print_policy','printer_profiles','print_submission_attempts','print_health_reports','marketplace_settings','marketplace_revisions','shop_combos','campaign_revisions','product_relationships'] loop if to_regclass('public.'||t) is not null then raise exception 'Pratap Tools table already exists: %. Use incremental migrations instead.',t; end if; end loop; end $$;
+do $$ declare t text; begin foreach t in array array['admins','products','orders','order_items','jobs','delivery_zones','carts','order_documents','payment_events','commerce_settings','shipments','shipment_packages','billing_settings','invoice_counters','invoices','print_jobs','payment_reviews','operation_signals','storefront_content','stock_adjustments','product_reviews','automation_settings','fulfillment_approvals','automation_runs','automation_audit','billing_destinations','owner_alerts','payment_reconciliation','finance_entries','return_requests','refund_jobs','commerce_audit','shipment_status_events','operations_lane','fulfillment_rules','fulfillment_checks','catalogue_signals','customer_carts','customer_sync_signals','storefront_campaigns','category_artwork','customer_wishlist','customer_addresses','business_pages','newsletter_subscriptions','customer_content_audit','coupons','bank_statement_lines','staff_access','cart_reminder_preferences','cart_reminder_jobs','owner_whatsapp_jobs','reverse_shipments','owner_daily_reports','customer_whatsapp_preferences','customer_whatsapp_jobs','mixed_package_profiles','bank_settlement_batches','bank_settlement_allocations','credit_notes','credit_note_counters','staff_stock_requests','training_runs','training_events','shop_brands','shop_categories','catalogue_reviews','product_costs','pricing_audit','print_devices','inventory_hourly_reports','courier_preference','stock_receipts','stock_receipt_costs','stock_thresholds','offline_prices','merchant_profile','merchant_provider_review','merchant_review_audit','inventory_lots','inventory_lot_movements','print_policy','printer_profiles','print_submission_attempts','print_health_reports','marketplace_settings','marketplace_revisions','shop_combos','campaign_revisions','product_relationships','auth_recovery_limits','auth_security_events','employee_invitations','guest_cart_merges','catalogue_references','cashfree_sandbox_runs','shiprocket_cod_remittance_evidence','guest_tracking_limits'] loop if to_regclass('public.'||t) is not null then raise exception 'Pratap Tools table already exists: %. Use incremental migrations instead.',t; end if; end loop; end $$;
 
 -- ===== 001_foundation.sql =====
 create table public.admins(user_id uuid primary key references auth.users(id) on delete cascade);
@@ -2413,5 +2413,480 @@ begin
 end $$;
 revoke execute on function public.owner_finance_period(uuid,date,date) from public,anon,authenticated;
 grant execute on function public.owner_finance_period(uuid,date,date) to service_role;
+
+-- ===== 050_auth_recovery.sql =====
+create table public.auth_recovery_limits(email_key text primary key,requested_at timestamptz not null default now());
+create table public.auth_security_events(id bigint generated always as identity primary key,user_id uuid references auth.users(id) on delete set null,event text not null,status text not null,provider_id text,created_at timestamptz not null default now());
+alter table public.auth_recovery_limits enable row level security;
+alter table public.auth_security_events enable row level security;
+revoke all on public.auth_recovery_limits,public.auth_security_events from public,anon,authenticated;
+grant select,insert,update,delete on public.auth_recovery_limits to service_role;
+grant select,insert on public.auth_security_events to service_role;
+grant usage,select on sequence public.auth_security_events_id_seq to service_role;
+create function public.auth_recovery_claim(email_key text) returns boolean language plpgsql set search_path=public as $$
+begin
+ if $1 !~ '^[a-f0-9]{64}$' then return false; end if;
+ insert into auth_recovery_limits as l(email_key,requested_at) values($1,now()) on conflict on constraint auth_recovery_limits_pkey do update set requested_at=excluded.requested_at where l.requested_at < now()-interval '2 minutes';
+ return found;
+end $$;
+revoke execute on function public.auth_recovery_claim(text) from public,anon,authenticated;
+grant execute on function public.auth_recovery_claim(text) to service_role;
+-- Service-only lookup: avoid generating a recovery credential for the wrong role.
+create function public.auth_identity_lookup(account_email text) returns table(uid uuid,verified boolean) language sql stable set search_path=public as $$
+ select u.id,u.email_confirmed_at is not null from auth.users u where lower(u.email)=lower(account_email) limit 1
+$$;
+revoke execute on function public.auth_identity_lookup(text) from public,anon,authenticated;
+grant execute on function public.auth_identity_lookup(text) to service_role;
+create table public.employee_invitations(user_id uuid primary key references auth.users(id) on delete cascade,owner_id uuid not null references auth.users(id),created_at timestamptz not null default now(),expires_at timestamptz not null,status text not null default 'pending' check(status in ('pending','activated','cancelled')),delivery_status text not null default 'queued' check(delivery_status in ('queued','accepted','failed','review')));
+alter table public.employee_invitations enable row level security;
+revoke all on public.employee_invitations from public,anon,authenticated;
+grant select,insert,update on public.employee_invitations to service_role;
+create function public.stage_employee_invite(who uuid,uid uuid,employee_name text) returns void language plpgsql set search_path=public as $$
+begin
+ if not exists(select 1 from admins where user_id=who) or exists(select 1 from admins where user_id=uid) or not exists(select 1 from auth.users where id=uid and email_confirmed_at is null and invited_at is not null) or employee_name is null or length(trim(employee_name)) not between 2 and 100 then raise exception 'Forbidden';end if;
+ perform pg_advisory_xact_lock(hashtext('pt-single-operations-account'));
+ if exists(select 1 from staff_access where enabled) or exists(select 1 from employee_invitations where status='pending' and expires_at>now()) then raise exception 'Operations slot occupied';end if;
+ insert into staff_access(user_id,department,enabled,display_name) values(uid,'operations',false,trim(employee_name));
+ insert into employee_invitations(user_id,owner_id,expires_at) values(uid,who,now()+interval '24 hours');
+ insert into commerce_audit(actor,action,detail) values(who,'employee_invited',jsonb_build_object('staff_id',uid));
+end $$;
+create function public.activate_employee_invite(uid uuid) returns void language plpgsql set search_path=public as $$
+declare i employee_invitations%rowtype;
+begin
+ perform pg_advisory_xact_lock(hashtext('pt-single-operations-account'));
+ select * into i from employee_invitations where user_id=uid and status='pending' and expires_at>now() for update;
+ if not found then raise exception 'Invitation unavailable';end if;
+ update employee_invitations set status='activated' where user_id=uid;
+ perform configure_department(uid,'operations',true,i.owner_id);
+ insert into auth_security_events(user_id,event,status) values(uid,'employee_activation','success');
+end $$;
+revoke execute on function public.stage_employee_invite(uuid,uuid,text),public.activate_employee_invite(uuid) from public,anon,authenticated;
+grant execute on function public.stage_employee_invite(uuid,uuid,text),public.activate_employee_invite(uuid) to service_role;
+-- Keep the existing single-operations-account policy. Pending invitations cannot be enabled through the legacy assignment screen.
+create or replace function public.configure_department(uid uuid,dept text,active boolean,who uuid) returns void language plpgsql set search_path=public as $$ begin
+ if dept is distinct from 'operations' or active is null then raise exception 'Invalid operations assignment';end if;
+ if not exists(select 1 from admins where user_id=who) or exists(select 1 from admins where user_id=uid) or not exists(select 1 from auth.users where id=uid and email_confirmed_at is not null) then raise exception 'Forbidden';end if;
+ perform pg_advisory_xact_lock(hashtext('pt-single-operations-account'));
+ if active and exists(select 1 from employee_invitations where user_id=uid and status='pending') then raise exception 'Invitation activation required';end if;
+ if active and exists(select 1 from staff_access where enabled and user_id<>uid) then raise exception 'Disable existing operations account first';end if;
+ insert into staff_access(user_id,department,enabled) values(uid,'operations',active) on conflict(user_id) do update set department=excluded.department,enabled=excluded.enabled,inventory_read=false,orders_read=false,finance_read=false,updated_at=now();
+ insert into commerce_audit(actor,action,detail) values(who,'department_access_updated',jsonb_build_object('staff_id',uid,'department','operations','enabled',active));
+end $$;
+-- Only the same browser's guest cart and a matching verified account email can claim historical orders.
+create table public.guest_cart_merges(guest_cart_id uuid primary key,customer_user_id uuid not null references auth.users(id),merged_at timestamptz not null default now());
+alter table public.guest_cart_merges enable row level security;
+revoke all on public.guest_cart_merges from public,anon,authenticated;
+grant select,insert on public.guest_cart_merges to service_role;
+create function public.merge_guest_cart(uid uuid,gid uuid) returns jsonb language plpgsql set search_path=public as $$
+declare cid uuid; account_email text; guest_items jsonb; current_items jsonb; combined jsonb; claimed integer;
+begin
+ select lower(email) into account_email from auth.users where id=uid and email_confirmed_at is not null;
+ if account_email is null or gid is null or exists(select 1 from admins where user_id=uid) or exists(select 1 from staff_access where user_id=uid) then raise exception 'Forbidden';end if;
+ perform pg_advisory_xact_lock(hashtextextended(gid::text,50050));
+ if exists(select 1 from customer_carts where cart_id=gid) then raise exception 'Not a guest cart';end if;
+ if exists(select 1 from guest_cart_merges where guest_cart_id=gid) then return jsonb_build_object('status','already_merged');end if;
+ cid:=account_cart(uid);
+ perform 1 from carts where id in (gid,cid) order by id for update;
+ select items into guest_items from carts where id=gid;
+ select items into current_items from carts where id=cid;
+ select coalesce(jsonb_agg(jsonb_build_object('id',x.id,'quantity',x.quantity) order by x.id),'[]'::jsonb) into combined from (select id,max(quantity) quantity from jsonb_to_recordset(coalesce(guest_items,'[]'::jsonb)||coalesce(current_items,'[]'::jsonb)) as i(id uuid,quantity integer) group by id) x;
+ if jsonb_array_length(combined)>100 or exists(select 1 from jsonb_to_recordset(combined) as x(id uuid,quantity integer) left join products p on p.id=x.id and p.active where p.id is null or x.quantity not between 1 and 100 or p.stock<x.quantity) then return jsonb_build_object('status','stock_conflict');end if;
+ update carts set items=combined,updated_at=now() where id=cid;
+ update orders set customer_user_id=uid where customer_user_id is null and checkout_cart_id=gid and lower(email)=account_email;
+ get diagnostics claimed=row_count;
+ insert into guest_cart_merges(guest_cart_id,customer_user_id) values(gid,uid);
+ return jsonb_build_object('status','merged','claimed_orders',claimed);
+end $$;
+revoke execute on function public.merge_guest_cart(uuid,uuid) from public,anon,authenticated;
+grant execute on function public.merge_guest_cart(uuid,uuid) to service_role;
+notify pgrst,'reload schema';
+
+-- ===== 051_reference_catalogue.sql =====
+-- Non-sellable catalogue references. No existing product or commercial record is changed.
+create table public.catalogue_references (
+ id uuid primary key default gen_random_uuid(), candidate_key text not null unique,
+ brand text not null, model text not null, name text not null, category text not null,
+ proposed_sku text not null, visible boolean not null default false,
+ image_path text, image_source text, reviewed_by uuid references auth.users(id),
+ updated_at timestamptz not null default now(),
+ check (not visible or reviewed_by is not null),
+ check (image_path is null or image_path ~ '^references/[0-9a-f-]{36}/[0-9a-f-]{36}\.(jpg|png|webp)$')
+);
+alter table public.catalogue_references enable row level security;
+revoke all on public.catalogue_references from public, anon, authenticated;
+grant select,insert,update on public.catalogue_references to service_role;
+create index catalogue_references_visible on public.catalogue_references(visible,brand,model);
+create trigger reference_catalogue_signal after insert or update on public.catalogue_references for each statement execute function public.signal_catalogue();
+create trigger reference_operation_signal after insert or update on public.catalogue_references for each statement execute function public.signal_operation();
+insert into storage.buckets(id,name,public,file_size_limit,allowed_mime_types)
+values ('reference-catalogue-media','reference-catalogue-media',false,4194304,array['image/jpeg','image/png','image/webp'])
+on conflict (id) do nothing;
+
+-- ===== 052_sandbox_evidence_staff_sync.sql =====
+-- Sandbox evidence is not a sale, invoice, payment ledger, shipment or stock movement.
+create table public.cashfree_sandbox_runs (
+ id uuid primary key,
+ owner_id uuid not null references auth.users(id),
+ amount_paise integer not null check(amount_paise between 100 and 1000000),
+ status text not null default 'reserved' check(status in ('reserved','ACTIVE','PAID','EXPIRED','TERMINATED','TERMINATION_REQUESTED','review')),
+ verified_payment_id text check(verified_payment_id is null or verified_payment_id ~ '^[0-9]{1,40}$'),
+ refund_status text check(refund_status is null or refund_status in ('SUCCESS','PENDING','CANCELLED','ONHOLD','FAILED','review')),
+ refund_provider_id text,
+ last_webhook_at timestamptz,
+ created_at timestamptz not null default now(),
+ updated_at timestamptz not null default now()
+);
+alter table public.cashfree_sandbox_runs enable row level security;
+revoke all on public.cashfree_sandbox_runs from public,anon,authenticated;
+grant select,insert,update on public.cashfree_sandbox_runs to service_role;
+create index cashfree_sandbox_owner_created on public.cashfree_sandbox_runs(owner_id,created_at desc);
+-- Only non-sensitive operational invalidation topics are visible to enabled staff.
+create function public.is_enabled_operations_staff() returns boolean language sql stable security definer set search_path=public as $$
+ select exists(select 1 from public.staff_access s join auth.users u on u.id=s.user_id where s.user_id=auth.uid() and s.enabled and s.department='operations' and u.email_confirmed_at is not null) and not exists(select 1 from public.admins a where a.user_id=auth.uid())
+$$;
+revoke all on function public.is_enabled_operations_staff() from public,anon,authenticated;
+grant execute on function public.is_enabled_operations_staff() to authenticated;
+create policy operations_signals_staff on public.operation_signals for select to authenticated using (topic in ('orders','products','shipments','print_jobs','stock_adjustments','stock_receipts','shipment_packages','return_requests') and public.is_enabled_operations_staff());
+-- Remittance report evidence is distinct from a bank deposit. Import verified provider lines only.
+create table public.shiprocket_cod_remittance_evidence(
+ awb text not null, utr text not null, order_id uuid not null references public.orders(id),
+ finance_entry_id uuid not null unique references public.finance_entries(id),
+ amount_paise bigint not null check(amount_paise>0), recorded_on date not null,
+ imported_by uuid not null references auth.users(id), imported_at timestamptz not null default now(),
+ primary key(awb,utr)
+);
+alter table public.shiprocket_cod_remittance_evidence enable row level security;
+revoke all on public.shiprocket_cod_remittance_evidence from public,anon,authenticated;
+grant select,insert on public.shiprocket_cod_remittance_evidence to service_role;
+create function public.import_shiprocket_cod_remittances(rows jsonb,who uuid) returns jsonb language plpgsql set search_path=public as $$
+declare r record; o orders%rowtype; existing shiprocket_cod_remittance_evidence%rowtype; oid uuid; fid uuid; added integer:=0; skipped integer:=0;
+begin
+ if not exists(select 1 from admins where user_id=who) then raise exception 'Forbidden';end if;
+ if jsonb_typeof(rows) is distinct from 'array' or jsonb_array_length(rows) not between 1 and 500 then raise exception 'Invalid batch';end if;
+ -- All import batches lock in the same order; record_finance also locks the target order and enforces collection balance.
+ perform pg_advisory_xact_lock(hashtext('pt-shiprocket-cod-remittance'));
+ for r in select * from jsonb_to_recordset(rows) as x(awb text,utr text,recorded_on date,amount_paise bigint) order by awb,utr loop
+  if r.awb is null or r.awb !~ '^[-A-Za-z0-9]{3,50}$' or r.utr is null or r.utr !~ '^[-A-Za-z0-9]{3,80}$' or r.recorded_on is null or r.recorded_on>(now() at time zone 'Asia/Kolkata')::date or r.amount_paise is null or r.amount_paise not between 1 and 100000000000 then raise exception 'Invalid report evidence';end if;
+  select s.order_id into oid from shipments s where s.awb=r.awb and s.delivery_status='delivered';
+  if not found then raise exception 'AWB not matched to a delivered shipment';end if;
+  select * into o from orders where id=oid for update;
+  if not found or o.status<>'confirmed' or o.payment_method<>'cod' then raise exception 'Not a confirmed COD order';end if;
+  select * into existing from shiprocket_cod_remittance_evidence e where e.awb=r.awb and e.utr=r.utr;
+  if found then
+   if existing.order_id<>oid or existing.amount_paise<>r.amount_paise or existing.recorded_on<>r.recorded_on then raise exception 'Conflicting previously imported remittance';end if;
+   skipped:=skipped+1;continue;
+  end if;
+  -- Require genuine recorded collection; never infer bank deposits or actual cash from delivery.
+  fid:=record_finance(oid,'cod_remittance',r.amount_paise,'SR-COD:'||r.awb||':'||r.utr,r.recorded_on,'Shiprocket remittance report; UTR '||r.utr||'; bank matching remains separate',who);
+  insert into shiprocket_cod_remittance_evidence(awb,utr,order_id,finance_entry_id,amount_paise,recorded_on,imported_by) values(r.awb,r.utr,oid,fid,r.amount_paise,r.recorded_on,who);
+  added:=added+1;
+ end loop;
+ return jsonb_build_object('imported',added,'already_present',skipped);
+end $$;
+revoke all on function public.import_shiprocket_cod_remittances(jsonb,uuid) from public,anon,authenticated;
+grant execute on function public.import_shiprocket_cod_remittances(jsonb,uuid) to service_role;
+create trigger shiprocket_remittance_operation_signal after insert on public.shiprocket_cod_remittance_evidence for each statement execute function public.signal_operation();
+-- A renewed one-time link is a temporary credential, never a stored password.
+alter table public.employee_invitations add column last_email_requested_at timestamptz not null default now();
+create function public.claim_employee_invitation_renewal(who uuid,uid uuid) returns boolean language plpgsql set search_path=public as $$
+begin
+ if not exists(select 1 from admins where user_id=who) then raise exception 'Forbidden';end if;
+ perform pg_advisory_xact_lock(hashtext('pt-single-operations-account'));
+ if exists(select 1 from staff_access where enabled) or exists(select 1 from employee_invitations where status='pending' and expires_at>now() and user_id<>uid) then return false;end if;
+ update employee_invitations set last_email_requested_at=now(),expires_at=now()+interval '24 hours',delivery_status='queued' where user_id=uid and status='pending' and last_email_requested_at<=now()-interval '2 minutes' and exists(select 1 from staff_access s where s.user_id=uid and not s.enabled and s.department='operations');
+ return found;
+end $$;
+create function public.cancel_employee_invitation(who uuid,uid uuid) returns boolean language plpgsql set search_path=public as $$
+begin
+ if not exists(select 1 from admins where user_id=who) then raise exception 'Forbidden';end if;
+ perform pg_advisory_xact_lock(hashtext('pt-single-operations-account'));
+ update employee_invitations set status='cancelled' where user_id=uid and status='pending';
+ if not found then return false;end if;
+ insert into auth_security_events(user_id,event,status) values(uid,'employee_invitation_cancelled','success');return true;
+end $$;
+revoke all on function public.claim_employee_invitation_renewal(uuid,uuid),public.cancel_employee_invitation(uuid,uuid) from public,anon,authenticated;
+grant execute on function public.claim_employee_invitation_renewal(uuid,uuid),public.cancel_employee_invitation(uuid,uuid) to service_role;
+notify pgrst,'reload schema';
+
+-- ===== 053_bulk_handover_drafts.sql =====
+-- Atomic bulk conversion through the existing guarded draft creation function.
+create function public.create_handover_products_batch(batch jsonb,who uuid) returns integer language plpgsql set search_path=public as $$
+declare item jsonb; n integer:=0;
+begin
+ if not exists(select 1 from admins where user_id=who) then raise exception 'Forbidden'; end if;
+ if jsonb_typeof(batch) is distinct from 'array' then raise exception 'Invalid batch'; end if;
+ if jsonb_array_length(batch) not between 1 and 500 then raise exception 'Invalid batch size'; end if;
+ -- Lock candidates in the same order as the existing review RPC, before product writes.
+ perform 1 from catalogue_reviews where candidate_key in (select value->>'candidate' from jsonb_array_elements(batch)) order by candidate_key for update;
+ for item in select value from jsonb_array_elements(batch) order by value->>'candidate' loop
+  perform create_handover_product(item->>'candidate',item->'row_data',(item->>'brand')::uuid,(item->>'cat')::uuid,item->>'model',who);
+  n:=n+1;
+ end loop;
+ return n;
+end $$;
+revoke execute on function public.create_handover_products_batch(jsonb,uuid) from public,anon,authenticated;
+grant execute on function public.create_handover_products_batch(jsonb,uuid) to service_role;
+
+-- ===== 054_catalogue_photo_reuse.sql =====
+-- Owner-confirmed reuse of an existing reviewed reference photo on its linked commercial SKU.
+-- Never publish, change stock, or copy a private source without explicit application confirmation.
+create function public.attach_linked_reference_photo(pid uuid,rid uuid,expected_path text,image_url text,who uuid) returns boolean
+language plpgsql set search_path=public as $$
+declare r catalogue_references%rowtype; p products%rowtype; brand_name text; suffix text;
+begin
+ if not exists(select 1 from admins where user_id=who) then raise exception 'Forbidden'; end if;
+ select * into p from products where id=pid for update;
+ if not found then raise exception 'Product missing'; end if;
+ select * into r from catalogue_references where id=rid for update;
+ if not found or r.image_path is null or r.image_path is distinct from expected_path or r.reviewed_by is null or coalesce(trim(r.image_source),'')='' then raise exception 'Reference image changed or not reviewed'; end if;
+ if not exists(select 1 from catalogue_reviews where candidate_key=r.candidate_key and product_id=pid and stage not in ('archived')) then raise exception 'No approved linked candidate'; end if;
+ select name into brand_name from shop_brands where id=p.brand_id and active;
+ if brand_name is null or lower(trim(brand_name))<>lower(trim(r.brand)) or regexp_replace(upper(p.model_number),'[^A-Z0-9]','','g')='' or regexp_replace(upper(p.model_number),'[^A-Z0-9]','','g')<>regexp_replace(upper(r.model),'[^A-Z0-9]','','g') then raise exception 'Brand/model mismatch'; end if;
+ suffix:='/storage/v1/object/public/catalogue-media/products/'||pid::text||'/reference-'||split_part(expected_path,'/',3);
+ if image_url is null or length(image_url)>1500 or image_url !~ '^https://[^/]+/storage/v1/object/public/catalogue-media/products/' or right(image_url,length(suffix))<>suffix then raise exception 'Invalid image destination'; end if;
+ if image_url=any(p.gallery) then return true; end if;
+ if cardinality(p.gallery)>=8 then raise exception 'Gallery full'; end if;
+ update products set gallery=array_append(gallery,image_url) where id=pid;
+ insert into commerce_audit(actor,action,detail) values(who,'reference_photo_attached',jsonb_build_object('product',pid,'reference',rid,'source_path',expected_path));
+ return true;
+end $$;
+revoke execute on function public.attach_linked_reference_photo(uuid,uuid,text,text,uuid) from public,anon,authenticated;
+grant execute on function public.attach_linked_reference_photo(uuid,uuid,text,text,uuid) to service_role;
+notify pgrst,'reload schema';
+
+-- ===== 055_commerce_release_receiving.sql =====
+-- Owner-only release inspection. Readiness is not a promise of live provider availability.
+create function public.catalogue_release_candidates() returns table(
+ id uuid, sku text, name text, brand text, model text, stock integer,
+ price_paise bigint, active boolean, handover_stage text, blockers text[], revision text
+) language sql stable set search_path=public as $$
+ select p.id,p.sku,p.name,b.name,p.model_number,p.stock,p.price_paise,p.active,r.stage,
+ array_remove(array[
+  case when p.active then 'Already published' end,
+  case when b.id is null or not b.active then 'Active brand required' end,
+  case when c.id is null or not c.active or (c.parent_id is not null and (parent.id is null or not parent.active)) then 'Active category required' end,
+  case when coalesce(trim(p.model_number),'')='' then 'Exact model required' end,
+  case when p.hsn is null or p.hsn !~ '^[0-9]{4,8}$' or p.gst_bps is null then 'HSN / GST required' end,
+  case when p.price_paise<=0 or (p.reference_mrp_paise is not null and p.price_paise>p.reference_mrp_paise) then 'Approved price required' end,
+  case when p.stock<=0 then 'Receive and approve stock' end,
+  case when coalesce(cardinality(p.gallery),0)=0 or exists(select 1 from unnest(p.gallery) g(url) where url is null or url !~ '^https://') then 'Approved HTTPS gallery required' end,
+  case when r.product_id is not null and r.stage<>'ready_for_approval' then 'Linked handover approval required' end,
+  case when f.product_id is null or not f.enabled then 'Approve a measured one-unit courier profile' end
+ ]::text[],null),
+ md5(jsonb_build_object('sku',p.sku,'name',p.name,'model',p.model_number,'brand',to_jsonb(b),'category',to_jsonb(c),'parent',to_jsonb(parent),'price',p.price_paise,'mrp',p.reference_mrp_paise,'stock',p.stock,'hsn',p.hsn,'gst',p.gst_bps,'gallery',p.gallery,'active',p.active,'handover',to_jsonb(r),'package',to_jsonb(f))::text)
+ from products p left join shop_brands b on b.id=p.brand_id left join shop_categories c on c.id=p.category_id
+ left join shop_categories parent on parent.id=c.parent_id left join catalogue_reviews r on r.product_id=p.id
+ left join fulfillment_rules f on f.product_id=p.id and f.quantity=1;
+$$;
+create function public.publish_catalogue_release(batch jsonb, who uuid) returns integer
+language plpgsql set search_path=public as $$
+declare item jsonb; row_data record; n integer:=0;
+begin
+ if not exists(select 1 from admins where user_id=who) then raise exception 'Forbidden'; end if;
+ if jsonb_typeof(batch) is distinct from 'array' then raise exception 'Invalid batch'; end if;
+ if jsonb_array_length(batch) not between 1 and 500 then raise exception 'Invalid batch size'; end if;
+ if (select count(distinct value->>'id') from jsonb_array_elements(batch))<>jsonb_array_length(batch) then raise exception 'Duplicate or missing product'; end if;
+ -- Hold catalogue classification and package evidence stable while checking and publishing.
+ lock table shop_brands,shop_categories,fulfillment_rules in share mode;
+ perform 1 from products where id in (select (value->>'id')::uuid from jsonb_array_elements(batch)) order by id for update;
+ perform 1 from catalogue_reviews where product_id in (select (value->>'id')::uuid from jsonb_array_elements(batch)) order by candidate_key for update;
+ for item in select value from jsonb_array_elements(batch) order by value->>'id' loop
+  select * into row_data from catalogue_release_candidates() c where c.id=(item->>'id')::uuid;
+  if not found or row_data.revision is distinct from item->>'revision' or cardinality(row_data.blockers)<>0 then raise exception 'Release changed or not ready; refresh and review'; end if;
+  update products set active=true where id=row_data.id and not active;
+  if not found then raise exception 'Product changed'; end if;
+  n:=n+1;
+ end loop;
+ insert into commerce_audit(actor,action,detail) values(who,'bulk_catalogue_release',jsonb_build_object('count',n,'products',batch));
+ return n;
+end $$;
+-- Submit a delivery containing several distinct SKUs in one transaction. Never approve here.
+create function public.request_stock_receipts_batch(who uuid,supplier_name text,lot text,purchased date,batch jsonb) returns integer
+language plpgsql set search_path=public as $$
+declare item jsonb; existing stock_receipts%rowtype; n integer:=0; rid uuid; pid uuid; qty integer;
+begin
+ if not exists(select 1 from admins where user_id=who) then perform require_department(who,'stock'); end if;
+ if jsonb_typeof(batch) is distinct from 'array' then raise exception 'Invalid batch'; end if;
+ if jsonb_array_length(batch) not between 1 and 100 then raise exception 'Invalid batch size'; end if;
+ if (select count(distinct value->>'pid') from jsonb_array_elements(batch))<>jsonb_array_length(batch) or (select count(distinct value->>'rid') from jsonb_array_elements(batch))<>jsonb_array_length(batch) then raise exception 'Duplicate SKU or receipt'; end if;
+ perform 1 from products where id in (select (value->>'pid')::uuid from jsonb_array_elements(batch)) order by id for update;
+ for item in select value from jsonb_array_elements(batch) order by value->>'pid' loop
+  rid:=(item->>'rid')::uuid;pid:=(item->>'pid')::uuid;qty:=(item->>'qty')::integer;
+  -- Stable receipt IDs make a lost-response replay safe, without changing approval or stock.
+  select * into existing from stock_receipts s where s.id=rid;
+  if found then
+   if existing.requested_by is distinct from who or existing.product_id is distinct from pid or existing.supplier is distinct from trim(supplier_name) or existing.lot_reference is distinct from trim(lot) or existing.purchase_date is distinct from purchased or existing.quantity is distinct from qty then raise exception 'Receipt replay mismatch'; end if;
+  else
+   perform request_stock_receipt(who,rid,pid,supplier_name,lot,purchased,qty);
+  end if;
+  n:=n+1;
+ end loop;
+ return n;
+end $$;
+-- Signals contain table topics only, not purchase costs, identity or business data.
+create trigger stock_receipts_operation_signal after insert or update or delete on public.stock_receipts for each statement execute function public.signal_operation();
+create trigger stock_thresholds_operation_signal after insert or update or delete on public.stock_thresholds for each statement execute function public.signal_operation();
+create trigger catalogue_reviews_operation_signal after insert or update or delete on public.catalogue_reviews for each statement execute function public.signal_operation();
+revoke execute on function public.catalogue_release_candidates(),public.publish_catalogue_release(jsonb,uuid),public.request_stock_receipts_batch(uuid,text,text,date,jsonb) from public,anon,authenticated;
+grant execute on function public.catalogue_release_candidates(),public.publish_catalogue_release(jsonb,uuid),public.request_stock_receipts_batch(uuid,text,text,date,jsonb) to service_role;
+notify pgrst,'reload schema';
+
+-- ===== 056_live_activity_identity.sql =====
+-- 056_live_activity_identity.sql
+-- Approved storefront: the "LIVE NOW" strip of the approved home design.
+--
+-- The existing public.marketplace_activity() RPC (migration 047) stays exactly as it is:
+-- aggregate-only, >=3 delivered orders, 2 hour delay, no identity. It remains the default
+-- source for the strip.
+--
+-- This migration adds a SECOND, opt-in source that reproduces the approved artwork line
+-- ("Rohit S. (Mumbai) just bought <product>  ·  2 min ago"). It is only read by the
+-- application when the owner switches marketplace_settings.settings->>'activityIdentity'
+-- on, which is false unless the owner sets it. Nothing here changes existing behaviour.
+--
+-- Privacy limits enforced inside the function, not by the caller:
+--   * first name only, plus a single surname initial. No full name, email, phone or address.
+--   * city only, taken from the delivery address; never the street, landmark or pincode.
+--   * no order id, order value, quantity, payment method or exact timestamp leaves the RPC.
+--   * a minimum 10 minute delay, so a buyer who is still on the site is never announced.
+-- The owner is responsible for obtaining the customer notice/consent position appropriate
+-- to this display before enabling it. See docs/approved-storefront/LIVE_ACTIVITY.md.
+
+create or replace function public.marketplace_activity_identity() returns jsonb
+language sql stable set search_path=public as $$
+ with confirmed as (
+  select o.id, o.created_at, o.customer_name, o.city
+  from public.orders o
+  where o.status='confirmed'
+    and (o.payment_method='cod' or (o.payment_method='prepaid' and o.payment_status='paid'))
+    and o.created_at between now()-interval '48 hours' and now()-interval '10 minutes'
+ ), lines as (
+  select c.id, c.created_at, c.customer_name, c.city, i.product_id,
+         row_number() over (partition by c.id order by i.unit_paise desc, i.product_id) as rn
+  from confirmed c
+  join public.order_items i on i.order_id=c.id
+  join public.products p on p.id=i.product_id and p.active
+ ), masked as (
+  select
+   product_id,
+   -- "Rohit Sharma" -> "Rohit S."   |   "Rohit" -> "Rohit"
+   nullif(trim(
+     split_part(trim(customer_name),' ',1)||
+     case when position(' ' in trim(customer_name))>0
+          then ' '||upper(left(split_part(trim(customer_name),' ',2),1))||'.'
+          else '' end),'') as buyer,
+   nullif(trim(city),'') as city,
+   created_at as at
+  from lines where rn=1
+ )
+ select coalesce(jsonb_agg(jsonb_build_object(
+   'product_id',product_id,
+   'day',(at at time zone 'Asia/Kolkata')::date,
+   'buyer',buyer,'city',city,'at',at) order by at desc),'[]'::jsonb)
+ from (select * from masked where buyer is not null order by at desc limit 12) recent;
+$$;
+
+revoke execute on function public.marketplace_activity_identity() from public,anon,authenticated;
+grant execute on function public.marketplace_activity_identity() to service_role;
+
+-- ===== 057_guest_order_tracking.sql =====
+-- 057_guest_order_tracking.sql
+-- Guest order tracking lookup for the approved storefront, where customers purchase without
+-- creating a store account.
+--
+-- The function returns ONE order id and nothing else, and only when BOTH the printed order
+-- reference (the first characters of the order id, as shown on every customer document) AND the
+-- mobile number recorded on that order are supplied. A reference alone returns nothing, so the
+-- function cannot be used to enumerate orders. No name, address, email, amount or payment detail
+-- leaves this function.
+--
+-- A lookup is also recorded so repeated failed attempts from the application can be rate limited
+-- by the owner from the existing audit views.
+
+create table if not exists public.order_lookup_attempts(
+ id bigint generated always as identity primary key,
+ reference text not null check(length(reference)<=40),
+ matched boolean not null,
+ created_at timestamptz not null default now()
+);
+alter table public.order_lookup_attempts enable row level security;
+revoke all on public.order_lookup_attempts from anon,authenticated;
+grant select,insert on public.order_lookup_attempts to service_role;
+create index if not exists order_lookup_attempts_created_idx on public.order_lookup_attempts(created_at desc);
+
+create or replace function public.find_order_by_reference(reference text, customer_mobile text)
+returns uuid language plpgsql volatile security definer set search_path=public as $$
+declare found uuid;
+begin
+ if reference is null or customer_mobile is null
+    or length(trim(reference))<6 or customer_mobile !~ '^[6-9][0-9]{9}$' then
+  return null;
+ end if;
+
+ select o.id into found
+ from public.orders o
+ where o.id::text like lower(trim(reference))||'%'
+   and right(regexp_replace(coalesce(o.mobile,''),'\D','','g'),10)=customer_mobile
+ limit 2;
+
+ -- A prefix that matches more than one order is treated as no match rather than guessing.
+ if (select count(*) from public.orders o
+     where o.id::text like lower(trim(reference))||'%'
+       and right(regexp_replace(coalesce(o.mobile,''),'\D','','g'),10)=customer_mobile) <> 1 then
+  insert into public.order_lookup_attempts(reference,matched) values(left(trim(reference),40),false);
+  return null;
+ end if;
+
+ insert into public.order_lookup_attempts(reference,matched) values(left(trim(reference),40),found is not null);
+ return found;
+end;
+$$;
+
+revoke execute on function public.find_order_by_reference(text,text) from public,anon,authenticated;
+grant execute on function public.find_order_by_reference(text,text) to service_role;
+
+-- ===== 058_guest_tracking_hardening.sql =====
+-- Tracking grants no account or document privileges. All lookup attempts share durable limits.
+create table public.guest_tracking_limits (
+ scope text primary key, window_start timestamptz not null, attempts integer not null check(attempts>0)
+);
+alter table public.guest_tracking_limits enable row level security;
+revoke all on public.guest_tracking_limits from public,anon,authenticated;
+grant select on public.guest_tracking_limits to service_role;
+create index guest_tracking_limits_window_idx on public.guest_tracking_limits(window_start);
+-- Reference and mobile keys are HMACs supplied by the trusted server, never raw identifiers.
+create function public.lookup_guest_tracking(ref text, mobile_number text, ref_key text, mobile_key text)
+returns uuid language plpgsql security definer set search_path=public,pg_temp as $$
+declare k text; n integer; matched uuid; matches integer; ts timestamptz:=clock_timestamp();
+begin
+ if ref is null or mobile_number is null or ref_key is null or mobile_key is null or ref !~ '^([0-9a-f]{8}|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|[0-9]{8,30})$' or mobile_number !~ '^[6-9][0-9]{9}$' or ref_key !~ '^[a-f0-9]{64}$' or mobile_key !~ '^[a-f0-9]{64}$' then return null; end if;
+ -- Stable lock order. Every attempt consumes the global allowance, even if a narrower key is blocked.
+ foreach k in array array['global','ref:'||ref_key,'mobile:'||mobile_key] loop
+  insert into guest_tracking_limits as l(scope,window_start,attempts) values(k,ts,1)
+  on conflict(scope) do update set attempts=case when l.window_start<=ts-interval '15 minutes' then 1 else least(l.attempts+1,1000000) end,window_start=case when l.window_start<=ts-interval '15 minutes' then ts else l.window_start end returning attempts into n;
+  if n>(case when k='global' then 300 else 8 end) then return null; end if;
+ end loop;
+ -- Bounded cleanup of expired counters; never expose raw lookup identifiers.
+ delete from guest_tracking_limits where scope in (select scope from guest_tracking_limits where scope<>'global' and window_start<ts-interval '1 day' order by window_start limit 100);
+ select count(*),min(id::text)::uuid into matches,matched from (
+  select distinct o.id from orders o left join shipments s on s.order_id=o.id
+  where (o.id::text=ref or (length(ref)=8 and left(o.id::text,8)=ref) or (ref ~ '^[0-9]{8,30}$' and s.awb=ref))
+  and regexp_replace(regexp_replace(coalesce(o.mobile,''),'[^0-9]','','g'),'^(91|0)(?=[6-9][0-9]{9}$)','')=mobile_number limit 2
+ ) candidates;
+ insert into order_lookup_attempts(reference,matched) values(left(ref_key,40),matches=1);
+ return case when matches=1 then matched else null end;
+end;$$;
+revoke execute on function public.lookup_guest_tracking(text,text,text,text) from public,anon,authenticated;
+grant execute on function public.lookup_guest_tracking(text,text,text,text) to service_role;
+revoke execute on function public.find_order_by_reference(text,text) from service_role;
+-- No buyer identity display without a separate consent system.
+revoke execute on function public.marketplace_activity_identity() from service_role;
+create function public.claim_guest_tracking_refresh(oid uuid) returns boolean language plpgsql security definer set search_path=public,pg_temp as $$
+begin
+ update shipments set tracking_checked_at=clock_timestamp() where order_id=oid and awb is not null and tracking_checked_at<clock_timestamp()-interval '2 minutes';
+ return found;
+end;$$;
+revoke execute on function public.claim_guest_tracking_refresh(uuid) from public,anon,authenticated;
+grant execute on function public.claim_guest_tracking_refresh(uuid) to service_role;
 
 commit;

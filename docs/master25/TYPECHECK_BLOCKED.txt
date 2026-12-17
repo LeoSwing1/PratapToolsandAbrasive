@@ -1,0 +1,9 @@
+
+> pratap-tools@1.0.0-master.25 typecheck
+> tsc --noEmit
+
+src/app/account/credit-notes/page.tsx(1,126): error TS2307: Cannot find module 'next/navigation' or its corresponding type declarations.
+src/app/account/credit-notes/page.tsx(1,161): error TS2307: Cannot find module 'next/link' or its corresponding type declarations.
+src/app/account/credit-notes/page.tsx(2,254): error TS7006: Parameter 'x' implicitly has an 'any' type.
+src/app/account/credit-notes/page.tsx(2,447): error TS7026: JSX element implicitly has type 'any' because no interface 'JSX.IntrinsicElements' exists.
+Full typecheck returned exit code 2. Missing project dependencies prevent a valid assessment.

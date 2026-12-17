@@ -1,0 +1,17 @@
+# NEW PRATAP TOOL & ABRASIVE — Master 23
+
+Cumulative upgrade from Master 22. Extract directly into the existing project root; do not replace .env.local, existing lockfile, database or Git repository. No new npm dependency is required by this release.
+
+## Delivered
+- Full business name in application text, metadata, headers, admin navigation, email and generated document branding. Original approved artwork and merchant/legal records retained.
+- Explore Tools opens /shop, product cards offer Add to Cart and Buy Now using existing revision-backed cart and checkout. Approved reference-to-product links require published review plus active product; unapproved references remain enquiry-only. No invented product details or photographs.
+- Owner-only local Cashfree sandbox workspace at /admin/cashfree-sandbox: persistent isolated attempts, hosted sandbox checkout, provider re-verification, signature-checked success webhook, idempotent full test refund and settlement lookup. No sandbox payment creates a commercial order, stock movement, invoice or shipment. Existing Razorpay historical reconciliation retained. Cashfree customer prepaid production checkout is NOT implemented/activated; selecting Cashfree blocks commercial prepaid requests. Explicit provider configuration required in production.
+- Shiprocket COD remittance evidence import at /admin/bank/shiprocket; normalized CSV matched against delivered confirmed COD orders and recorded collections, with atomic ledger updates and duplicate protection. Separate bank matching required. Existing rates, courier selection, shipment, AWB, dispatch, tracking and reverse-logistics code retained; no actual provider calls verified.
+- Auth improvements: role-aware login, safe audit events, one-time employee activation link renewal/cancellation, password recovery preserved, customer verification resend and cross-device token-hash confirmation, customer account summary. One enabled operations employee restriction remains. Temporary credentials are single-use links, not emailed passwords. Supabase signup confirmation requires Brevo SMTP setup; API-based employee invitation/recovery retained.
+- Restricted staff Realtime invalidation policy; existing central persistence preserved. Browser interaction and cross-device sync not live-tested.
+
+## Migration
+052_sandbox_evidence_staff_sync.sql. Adds private sandbox evidence, Shiprocket evidence, staff signal policy, employee invitation renewal/cancellation. Prior 51 migrations unchanged. Fresh installer regenerated for a genuinely empty project only; never run FRESH_INSTALL.sql on existing database. Migration 052 not executed here.
+
+## Actual verification
+292/292 Node tests passed; authentication subset 6/6, workflow subset 25/25, printing subset 18/18 (included in 292). 262 TS/TSX files parsed with zero syntax diagnostics. Tests include local logic, mocked provider calls and source assertions, not live integrations. Dependency installation timed out; next build attempted but next executable unavailable. Full typecheck, Next.js build, PDF render, Playwright, SQL application, live login, mail and provider calls remain unverified. All 169 source references retained; approved prices, stock, taxes, shipping measurements and verified individual photos remain necessary. Production Cashfree bank verification pending. Existing high-severity dependency audit finding not resolved or reassessed here.

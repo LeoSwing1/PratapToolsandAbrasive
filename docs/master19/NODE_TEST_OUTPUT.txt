@@ -1,0 +1,1870 @@
+
+> pratap-tools@1.0.0-master.19 test
+> node --experimental-strip-types --test tests/*.test.mjs
+
+TAP version 13
+# (node:5843) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:5843) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///mnt/data/work/src/lib/price-preview-core.ts is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to /mnt/data/work/package.json.
+# Subtest: integer-paise GST breakdown and MRP validation, no tax charged twice
+ok 1 - integer-paise GST breakdown and MRP validation, no tax charged twice
+  ---
+  duration_ms: 2.616001
+  type: 'test'
+  ...
+# Subtest: courier policy keeps allowed IDs, COD, quote ceiling, currency and valid estimated days
+ok 2 - courier policy keeps allowed IDs, COD, quote ceiling, currency and valid estimated days
+  ---
+  duration_ms: 0.653119
+  type: 'test'
+  ...
+# Subtest: device credentials scoped and shared legacy credential denied once registry exists
+ok 3 - device credentials scoped and shared legacy credential denied once registry exists
+  ---
+  duration_ms: 0.941386
+  type: 'test'
+  ...
+# Subtest: registered print station checks installed printer and refuses missing route before claiming
+ok 4 - registered print station checks installed printer and refuses missing route before claiming
+  ---
+  duration_ms: 34.337377
+  type: 'test'
+  ...
+# Subtest: registered station uses authorized installed invoice route, acknowledges without paper claim
+ok 5 - registered station uses authorized installed invoice route, acknowledges without paper claim
+  ---
+  duration_ms: 11.744996
+  type: 'test'
+  ...
+# Subtest: inventory reminders validate counts, distinguish recovery and do not claim HSN registration approval
+ok 6 - inventory reminders validate counts, distinguish recovery and do not claim HSN registration approval
+  ---
+  duration_ms: 0.652398
+  type: 'test'
+  ...
+# Subtest: Cashfree sandbox verification exact order/payment match, rejects duplicate success, wrong amount and currency
+ok 7 - Cashfree sandbox verification exact order/payment match, rejects duplicate success, wrong amount and currency
+  ---
+  duration_ms: 0.761664
+  type: 'test'
+  ...
+# Subtest: Cashfree raw signature checks exact bytes, sandbox verifier uses only authenticated GET
+ok 8 - Cashfree raw signature checks exact bytes, sandbox verifier uses only authenticated GET
+  ---
+  duration_ms: 1.649889
+  type: 'test'
+  ...
+# Subtest: new migration and route guard private tables, audited reprints, lease and hourly uniqueness
+ok 9 - new migration and route guard private tables, audited reprints, lease and hourly uniqueness
+  ---
+  duration_ms: 0.607319
+  type: 'test'
+  ...
+# (node:5844) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:5844) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///mnt/data/work/src/lib/marketplace-core.ts is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to /mnt/data/work/package.json.
+# Subtest: marketplace defaults preserve locked merchandising and disable purchase activity by default
+ok 10 - marketplace defaults preserve locked merchandising and disable purchase activity by default
+  ---
+  duration_ms: 1.862881
+  type: 'test'
+  ...
+# Subtest: new arrivals use actual publication time, not creation date
+ok 11 - new arrivals use actual publication time, not creation date
+  ---
+  duration_ms: 3.403524
+  type: 'test'
+  ...
+# Subtest: native suggestions respect real catalogue stock and exclude recently seen products
+ok 12 - native suggestions respect real catalogue stock and exclude recently seen products
+  ---
+  duration_ms: 1.575616
+  type: 'test'
+  ...
+# Subtest: purchase activity stays private, delayed and aggregated
+ok 13 - purchase activity stays private, delayed and aggregated
+  ---
+  duration_ms: 0.521359
+  type: 'test'
+  ...
+# Subtest: homepage follows approved section sequence and avoids invented offer or product data
+ok 14 - homepage follows approved section sequence and avoids invented offer or product data
+  ---
+  duration_ms: 0.511835
+  type: 'test'
+  ...
+# Subtest: owner-only studio stores settings and signals catalogue invalidation
+ok 15 - owner-only studio stores settings and signals catalogue invalidation
+  ---
+  duration_ms: 0.364752
+  type: 'test'
+  ...
+# (node:5846) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:5846) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///mnt/data/work/src/lib/training-worker-core.ts is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to /mnt/data/work/package.json.
+# Subtest: automatic training requires local development and both independent opt-ins
+ok 16 - automatic training requires local development and both independent opt-ins
+  ---
+  duration_ms: 1.25496
+  type: 'test'
+  ...
+# Subtest: automatic cod training stops at every human checkpoint
+ok 17 - automatic cod training stops at every human checkpoint
+  ---
+  duration_ms: 1.191805
+  type: 'test'
+  ...
+# Subtest: automatic prepaid training stops at every human checkpoint
+ok 18 - automatic prepaid training stops at every human checkpoint
+  ---
+  duration_ms: 0.331492
+  type: 'test'
+  ...
+# Subtest: batch reports stale revisions and failures without blocking later scenarios
+ok 19 - batch reports stale revisions and failures without blocking later scenarios
+  ---
+  duration_ms: 1.270754
+  type: 'test'
+  ...
+# Subtest: test worker is isolated, token-protected, and uses compare-and-swap and owner authorization
+ok 20 - test worker is isolated, token-protected, and uses compare-and-swap and owner authorization
+  ---
+  duration_ms: 0.589202
+  type: 'test'
+  ...
+# Subtest: sign-in authorization uses provider-returned identity rather than re-reading the new cookie
+ok 21 - sign-in authorization uses provider-returned identity rather than re-reading the new cookie
+  ---
+  duration_ms: 0.250499
+  type: 'test'
+  ...
+# (node:5876) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:5876) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///mnt/data/work/src/lib/automation-core.ts is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to /mnt/data/work/package.json.
+# Subtest: worker does not count disabled, idle or undefined results as completed
+ok 22 - worker does not count disabled, idle or undefined results as completed
+  ---
+  duration_ms: 1.090291
+  type: 'test'
+  ...
+# Subtest: rotating worker lanes give every task a first turn even under sustained load
+ok 23 - rotating worker lanes give every task a first turn even under sustained load
+  ---
+  duration_ms: 1.003309
+  type: 'test'
+  ...
+# Subtest: worker records real exceptions, provider pending states and time-budget deferral
+ok 24 - worker records real exceptions, provider pending states and time-budget deferral
+  ---
+  duration_ms: 0.832261
+  type: 'test'
+  ...
+# Subtest: owner report separates confirmed value from bank receipts and validates metrics
+ok 25 - owner report separates confirmed value from bank receipts and validates metrics
+  ---
+  duration_ms: 0.578636
+  type: 'test'
+  ...
+# Subtest: shipping provider evidence and label queue are committed by one claimed RPC
+ok 26 - shipping provider evidence and label queue are committed by one claimed RPC
+  ---
+  duration_ms: 1.259638
+  type: 'test'
+  ...
+# Subtest: local evidence repair never automatically releases recovered physical print jobs
+ok 27 - local evidence repair never automatically releases recovered physical print jobs
+  ---
+  duration_ms: 0.276418
+  type: 'test'
+  ...
+# Subtest: daily report is opt-in, unique per IST day, bounded and does not backfill previous reports
+ok 28 - daily report is opt-in, unique per IST day, bounded and does not backfill previous reports
+  ---
+  duration_ms: 0.283109
+  type: 'test'
+  ...
+# Subtest: invoice email stores provider acceptance ID and retries only explicit rate limit
+ok 29 - invoice email stores provider acceptance ID and retries only explicit rate limit
+  ---
+  duration_ms: 0.19136
+  type: 'test'
+  ...
+# Subtest: automation defaults disabled and single run claim
+ok 30 - automation defaults disabled and single run claim
+  ---
+  duration_ms: 0.718398
+  type: 'test'
+  ...
+# Subtest: interrupted external jobs require review rather than replay
+ok 31 - interrupted external jobs require review rather than replay
+  ---
+  duration_ms: 0.282788
+  type: 'test'
+  ...
+# Subtest: shipment and invoice require explicit approval data
+ok 32 - shipment and invoice require explicit approval data
+  ---
+  duration_ms: 0.287556
+  type: 'test'
+  ...
+# Subtest: worker checks confirmed orders and captured prepaid status
+ok 33 - worker checks confirmed orders and captured prepaid status
+  ---
+  duration_ms: 0.198651
+  type: 'test'
+  ...
+# (node:5894) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:5894) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///mnt/data/work/src/lib/campaign-core.ts is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to /mnt/data/work/package.json.
+# Subtest: coupon display accepts only valid active offers and does not reset expiration
+ok 34 - coupon display accepts only valid active offers and does not reset expiration
+  ---
+  duration_ms: 1.546892
+  type: 'test'
+  ...
+# Subtest: campaign schedules still enforce activation and linked catalogue targets
+ok 35 - campaign schedules still enforce activation and linked catalogue targets
+  ---
+  duration_ms: 0.368839
+  type: 'test'
+  ...
+# Subtest: approved relationships are directional, kind-specific, deduplicated and require stock
+ok 36 - approved relationships are directional, kind-specific, deduplicated and require stock
+  ---
+  duration_ms: 0.293625
+  type: 'test'
+  ...
+# Subtest: financial period rejects rolled calendar dates, inverted and excessive ranges; amounts stay exact
+ok 37 - financial period rejects rolled calendar dates, inverted and excessive ranges; amounts stay exact
+  ---
+  duration_ms: 0.69957
+  type: 'test'
+  ...
+# Subtest: migration keeps draft writes separate from live campaign changes and verifies revision before publish
+ok 38 - migration keeps draft writes separate from live campaign changes and verifies revision before publish
+  ---
+  duration_ms: 0.364351
+  type: 'test'
+  ...
+# Subtest: campaign coupon display is not an alternative price authority
+ok 39 - campaign coupon display is not an alternative price authority
+  ---
+  duration_ms: 1.070241
+  type: 'test'
+  ...
+# Subtest: public recommendations expose no private evidence; period export authenticates owner
+ok 40 - public recommendations expose no private evidence; period export authenticates owner
+  ---
+  duration_ms: 0.244
+  type: 'test'
+  ...
+# Subtest: tracking history is read only after order authorization, no raw courier payload
+ok 41 - tracking history is read only after order authorization, no raw courier payload
+  ---
+  duration_ms: 0.180033
+  type: 'test'
+  ...
+# Subtest: original new combo artwork and mobile crop are present; no fictitious offers
+ok 42 - original new combo artwork and mobile crop are present; no fictitious offers
+  ---
+  duration_ms: 0.688363
+  type: 'test'
+  ...
+# (node:5909) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:5909) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///mnt/data/work/src/lib/campaign-core.ts is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to /mnt/data/work/package.json.
+# Subtest: schedule excludes disabled, future, expired and broken destinations; highest priority first
+ok 43 - schedule excludes disabled, future, expired and broken destinations; highest priority first
+  ---
+  duration_ms: 1.958997
+  type: 'test'
+  ...
+# Subtest: IST schedules round-trip without browser timezone or invalid calendar normalization
+ok 44 - IST schedules round-trip without browser timezone or invalid calendar normalization
+  ---
+  duration_ms: 0.426666
+  type: 'test'
+  ...
+# Subtest: merchandising respects server rank, removes unavailable products and never invents rankings
+ok 45 - merchandising respects server rank, removes unavailable products and never invents rankings
+  ---
+  duration_ms: 0.181765
+  type: 'test'
+  ...
+# Subtest: ranking SQL uses delivered orders and real quantities, restricts access and triggers refresh
+ok 46 - ranking SQL uses delivered orders and real quantities, restricts access and triggers refresh
+  ---
+  duration_ms: 0.226704
+  type: 'test'
+  ...
+# Subtest: campaign creation and uploads require server authorization; campaign controls are accessible
+ok 47 - campaign creation and uploads require server authorization; campaign controls are accessible
+  ---
+  duration_ms: 0.612227
+  type: 'test'
+  ...
+# (node:5920) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:5920) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///mnt/data/work/src/lib/discovery-core.ts is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to /mnt/data/work/package.json.
+# Subtest: brand and category navigation are independent; parent includes child across brands, inactive descendants excluded
+ok 48 - brand and category navigation are independent; parent includes child across brands, inactive descendants excluded
+  ---
+  duration_ms: 2.565766
+  type: 'test'
+  ...
+# Subtest: combined brand category price and technical filtering
+ok 49 - combined brand category price and technical filtering
+  ---
+  duration_ms: 0.283069
+  type: 'test'
+  ...
+# Subtest: pricing integer paise and separate net contribution estimate
+ok 50 - pricing integer paise and separate net contribution estimate
+  ---
+  duration_ms: 0.546828
+  type: 'test'
+  ...
+# Subtest: GSTIN checksum rejects changed character, invalid format, and destination mismatch
+ok 51 - GSTIN checksum rejects changed character, invalid format, and destination mismatch
+  ---
+  duration_ms: 4.228954
+  type: 'test'
+  ...
+# Subtest: business invoice includes registered recipient and delivery without changing recorded tax totals
+ok 52 - business invoice includes registered recipient and delivery without changing recorded tax totals
+  ---
+  duration_ms: 19.375891
+  type: 'test'
+  ...
+# Subtest: CSV preview lists multiple invalid and duplicate rows, exact header and 500 limit retained
+ok 53 - CSV preview lists multiple invalid and duplicate rows, exact header and 500 limit retained
+  ---
+  duration_ms: 2.80647
+  type: 'test'
+  ...
+# Subtest: new migration keeps source products private and rejects unapproved publication; price cost tables owner server-only
+ok 54 - new migration keeps source products private and rejects unapproved publication; price cost tables owner server-only
+  ---
+  duration_ms: 0.730807
+  type: 'test'
+  ...
+# Subtest: GST order transaction wraps existing idempotent checkout and validates historical invoice state
+ok 55 - GST order transaction wraps existing idempotent checkout and validates historical invoice state
+  ---
+  duration_ms: 0.392935
+  type: 'test'
+  ...
+# Subtest: GST quote splits each line and fee using same rounding as invoice
+ok 56 - GST quote splits each line and fee using same rounding as invoice
+  ---
+  duration_ms: 0.809406
+  type: 'test'
+  ...
+# Subtest: combined activation requires approved seller, products and destinations and is service role only
+ok 57 - combined activation requires approved seller, products and destinations and is service role only
+  ---
+  duration_ms: 1.091613
+  type: 'test'
+  ...
+# Subtest: package editing and shipment claim serialize on order; review cannot be blindly claimed
+ok 58 - package editing and shipment claim serialize on order; review cannot be blindly claimed
+  ---
+  duration_ms: 0.200784
+  type: 'test'
+  ...
+# Subtest: dashboard uses whole-database counts and bounded action centre previews
+ok 59 - dashboard uses whole-database counts and bounded action centre previews
+  ---
+  duration_ms: 6.885067
+  type: 'test'
+  ...
+# Subtest: worker scans only actionable fulfillment approvals and direct actions use existing authorized API
+ok 60 - worker scans only actionable fulfillment approvals and direct actions use existing authorized API
+  ---
+  duration_ms: 0.304772
+  type: 'test'
+  ...
+# (node:5942) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:5942) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///mnt/data/work/src/lib/credit-note-core.ts is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to /mnt/data/work/package.json.
+# Subtest: partial quantity credit notes allocate every paise exactly across arbitrary splits
+ok 61 - partial quantity credit notes allocate every paise exactly across arbitrary splits
+  ---
+  duration_ms: 6.187229
+  type: 'test'
+  ...
+# Subtest: credit allocation rejects cumulative excess and noninteger money
+ok 62 - credit allocation rejects cumulative excess and noninteger money
+  ---
+  duration_ms: 0.570083
+  type: 'test'
+  ...
+# Subtest: multiple drafts retain exact immutable source line and cumulative split in migration
+ok 63 - multiple drafts retain exact immutable source line and cumulative split in migration
+  ---
+  duration_ms: 0.705999
+  type: 'test'
+  ...
+# Subtest: settlement revision is review-only, same lock, exact amounts, audit before replacing reservations
+ok 64 - settlement revision is review-only, same lock, exact amounts, audit before replacing reservations
+  ---
+  duration_ms: 0.701993
+  type: 'test'
+  ...
+# Subtest: measured order can become reusable packing profile without modifying shipment
+ok 65 - measured order can become reusable packing profile without modifying shipment
+  ---
+  duration_ms: 4.664984
+  type: 'test'
+  ...
+# Subtest: setup verifies actual PDF generation before build and staging runner guards production target
+ok 66 - setup verifies actual PDF generation before build and staging runner guards production target
+  ---
+  duration_ms: 0.584815
+  type: 'test'
+  ...
+# (node:5943) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:5943) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///mnt/data/work/src/lib/catalogue-view.ts is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to /mnt/data/work/package.json.
+# Subtest: new arrivals are real in-stock catalogue entries, newest first, not a mutation
+ok 67 - new arrivals are real in-stock catalogue entries, newest first, not a mutation
+  ---
+  duration_ms: 1.463536
+  type: 'test'
+  ...
+# Subtest: checkout saved address requires known ID and verified email, and copies only checkout fields
+ok 68 - checkout saved address requires known ID and verified email, and copies only checkout fields
+  ---
+  duration_ms: 0.269368
+  type: 'test'
+  ...
+# Subtest: public policy routing only permits explicit slugs
+ok 69 - public policy routing only permits explicit slugs
+  ---
+  duration_ms: 0.223709
+  type: 'test'
+  ...
+# Subtest: private account endpoint derives ownership from verified session, never client user ID
+ok 70 - private account endpoint derives ownership from verified session, never client user ID
+  ---
+  duration_ms: 0.533087
+  type: 'test'
+  ...
+# Subtest: SQL scopes address updates to owner and serializes address creation
+ok 71 - SQL scopes address updates to owner and serializes address creation
+  ---
+  duration_ms: 0.27126
+  type: 'test'
+  ...
+# (node:5964) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:5964) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///mnt/data/work/src/lib/workflow-test-core.ts is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to /mnt/data/work/package.json.
+# Subtest: isolated cod order through delivery without external calls
+ok 72 - isolated cod order through delivery without external calls
+  ---
+  duration_ms: 1.971556
+  type: 'test'
+  ...
+# Subtest: isolated prepaid order through delivery without external calls
+ok 73 - isolated prepaid order through delivery without external calls
+  ---
+  duration_ms: 0.44899
+  type: 'test'
+  ...
+# Subtest: test lab denies incorrect actor and dummy credential mismatch and repeat orders
+ok 74 - test lab denies incorrect actor and dummy credential mismatch and repeat orders
+  ---
+  duration_ms: 0.340596
+  type: 'test'
+  ...
+# Subtest: stock adjustment needs owner approval, not stock staff approval
+ok 75 - stock adjustment needs owner approval, not stock staff approval
+  ---
+  duration_ms: 0.319403
+  type: 'test'
+  ...
+# Subtest: dummy credentials are not live configuration
+ok 76 - dummy credentials are not live configuration
+  ---
+  duration_ms: 2.426414
+  type: 'test'
+  ...
+# Subtest: department SQL has restrictive permission gates and no staff admin grant
+ok 77 - department SQL has restrictive permission gates and no staff admin grant
+  ---
+  duration_ms: 0.648652
+  type: 'test'
+  ...
+# Subtest: packing documents omit customer data and dispatch documents carry actual COD collection and AWB
+ok 78 - packing documents omit customer data and dispatch documents carry actual COD collection and AWB
+  ---
+  duration_ms: 0.461699
+  type: 'test'
+  ...
+# Subtest: test lab is owner-only development and simulation has no server side IO
+ok 79 - test lab is owner-only development and simulation has no server side IO
+  ---
+  duration_ms: 0.248806
+  type: 'test'
+  ...
+# (node:5975) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:5975) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///mnt/data/work/src/lib/workflow-test-core.ts is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to /mnt/data/work/package.json.
+# Subtest: shared workflow role-specific progression cod
+ok 80 - shared workflow role-specific progression cod
+  ---
+  duration_ms: 2.056174
+  type: 'test'
+  ...
+# Subtest: shared workflow role-specific progression prepaid
+ok 81 - shared workflow role-specific progression prepaid
+  ---
+  duration_ms: 0.346996
+  type: 'test'
+  ...
+# Subtest: projections restrict training views to each department
+ok 82 - projections restrict training views to each department
+  ---
+  duration_ms: 1.094688
+  type: 'test'
+  ...
+# Subtest: employee provisioning authorizes owner, never overwrites existing identities, and checks role before password reset
+ok 83 - employee provisioning authorizes owner, never overwrites existing identities, and checks role before password reset
+  ---
+  duration_ms: 0.709905
+  type: 'test'
+  ...
+# Subtest: training persistence is isolated, optimistic and audited
+ok 84 - training persistence is isolated, optimistic and audited
+  ---
+  duration_ms: 0.808504
+  type: 'test'
+  ...
+# Subtest: shared scenario identifiers are unique and dummy-labelled
+ok 85 - shared scenario identifiers are unique and dummy-labelled
+  ---
+  duration_ms: 0.325994
+  type: 'test'
+  ...
+# (node:5986) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:5986) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///mnt/data/work/src/lib/invoice-lines.ts is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to /mnt/data/work/package.json.
+# Subtest: invoice is claimed, downloaded, submitted once and acknowledged
+ok 86 - invoice is claimed, downloaded, submitted once and acknowledged
+  ---
+  duration_ms: 69.727272
+  type: 'test'
+  ...
+# Subtest: label uses approved provider host, never sends station token to provider
+ok 87 - label uses approved provider host, never sends station token to provider
+  ---
+  duration_ms: 26.739341
+  type: 'test'
+  ...
+# Subtest: lost acknowledgement retries acknowledgement without printing again
+ok 88 - lost acknowledgement retries acknowledgement without printing again
+  ---
+  duration_ms: 32.109223
+  type: 'test'
+  ...
+# Subtest: interrupted process is placed in review without printing again
+ok 89 - interrupted process is placed in review without printing again
+  ---
+  duration_ms: 3.653792
+  type: 'test'
+  ...
+# Subtest: printer failure and unapproved label host are held for review
+ok 90 - printer failure and unapproved label host are held for review
+  ---
+  duration_ms: 23.962702
+  type: 'test'
+  ...
+# Subtest: reject non-PDF documents, external HTTP origins and unapproved label hosts
+ok 91 - reject non-PDF documents, external HTTP origins and unapproved label hosts
+  ---
+  duration_ms: 0.664696
+  type: 'test'
+  ...
+# Subtest: print process exit code is enforced
+ok 92 - print process exit code is enforced
+  ---
+  duration_ms: 3.385507
+  type: 'test'
+  ...
+# Subtest: invoice includes historical shipping and COD fees without charging GST twice
+ok 93 - invoice includes historical shipping and COD fees without charging GST twice
+  ---
+  duration_ms: 15.929276
+  type: 'test'
+  ...
+# Subtest: interstate invoice displays IGST rather than CGST and SGST
+ok 94 - interstate invoice displays IGST rather than CGST and SGST
+  ---
+  duration_ms: 0.565025
+  type: 'test'
+  ...
+# (node:5997) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:5997) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///mnt/data/work/src/lib/package-core.ts is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to /mnt/data/work/package.json.
+# Subtest: mixed SKU composition is order-independent but quantity-sensitive
+ok 95 - mixed SKU composition is order-independent but quantity-sensitive
+  ---
+  duration_ms: 11.433324
+  type: 'test'
+  ...
+# Subtest: package input rejects duplicate SKU, oversized quantity, non-UUID and malformed lines
+ok 96 - package input rejects duplicate SKU, oversized quantity, non-UUID and malformed lines
+  ---
+  duration_ms: 0.420457
+  type: 'test'
+  ...
+# Subtest: mixed package approval rechecks exact database composition, revision and cost before creating shipment records
+ok 97 - mixed package approval rechecks exact database composition, revision and cost before creating shipment records
+  ---
+  duration_ms: 0.544965
+  type: 'test'
+  ...
+# Subtest: customer messaging uses independently configured utility template and verified recipient format
+ok 98 - customer messaging uses independently configured utility template and verified recipient format
+  ---
+  duration_ms: 28.522942
+  type: 'test'
+  ...
+# Subtest: customer queue checks opt-in and verified order ownership, includes COD late-link event and never replays interrupted sends
+ok 99 - customer queue checks opt-in and verified order ownership, includes COD late-link event and never replays interrupted sends
+  ---
+  duration_ms: 0.850248
+  type: 'test'
+  ...
+# Subtest: aggregate allocation is exact, evidence-only and shares lock with the single-bank matcher
+ok 100 - aggregate allocation is exact, evidence-only and shares lock with the single-bank matcher
+  ---
+  duration_ms: 0.380106
+  type: 'test'
+  ...
+# Subtest: credit note totals reconcile to historical line, split odd-paise GST correctly and reject draft/over-credit
+ok 101 - credit note totals reconcile to historical line, split odd-paise GST correctly and reject draft/over-credit
+  ---
+  duration_ms: 8.345909
+  type: 'test'
+  ...
+# Subtest: credit note source gates issuance on full-line refund, historical snapshot and authorized statutory approval
+ok 102 - credit note source gates issuance on full-line refund, historical snapshot and authorized statutory approval
+  ---
+  duration_ms: 0.347215
+  type: 'test'
+  ...
+# Subtest: worker retains historical 21-lane rotation and current 23 task count and new review metrics enter owner report
+ok 103 - worker retains historical 21-lane rotation and current 23 task count and new review metrics enter owner report
+  ---
+  duration_ms: 0.540107
+  type: 'test'
+  ...
+# (node:6003) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:6003) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///mnt/data/work/src/lib/cashfree-sandbox.ts is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to /mnt/data/work/package.json.
+# Subtest: Cashfree order uses sandbox endpoint and stable idempotency on repeated same attempt
+ok 104 - Cashfree order uses sandbox endpoint and stable idempotency on repeated same attempt
+  ---
+  duration_ms: 25.771149
+  type: 'test'
+  ...
+# Subtest: Cashfree operations fail closed in hosted and production environments, with dummy credentials or invalid amount
+ok 105 - Cashfree operations fail closed in hosted and production environments, with dummy credentials or invalid amount
+  ---
+  duration_ms: 0.634601
+  type: 'test'
+  ...
+# Subtest: Cashfree mismatched amount, ID or currency rejects session and successful payment evidence
+ok 106 - Cashfree mismatched amount, ID or currency rejects session and successful payment evidence
+  ---
+  duration_ms: 2.622792
+  type: 'test'
+  ...
+# Subtest: Cashfree full test refund requires capture and retains pending state; existing matching refund not replayed
+ok 107 - Cashfree full test refund requires capture and retains pending state; existing matching refund not replayed
+  ---
+  duration_ms: 5.195978
+  type: 'test'
+  ...
+# Subtest: Cashfree settlement response is filtered to requested ID and strips customer and bank account fields
+ok 108 - Cashfree settlement response is filtered to requested ID and strips customer and bank account fields
+  ---
+  duration_ms: 1.417296
+  type: 'test'
+  ...
+# Subtest: Retail quotation uses exact inclusive GST and rejects stale tax, missing classification, MRP and stock issues
+ok 109 - Retail quotation uses exact inclusive GST and rejects stale tax, missing classification, MRP and stock issues
+  ---
+  duration_ms: 0.715333
+  type: 'test'
+  ...
+# Subtest: FIFO migration preserves opening quantities with unknown costs; receipt, reservation and release are linked to existing transactional functions
+ok 110 - FIFO migration preserves opening quantities with unknown costs; receipt, reservation and release are linked to existing transactional functions
+  ---
+  duration_ms: 0.657325
+  type: 'test'
+  ...
+# Subtest: FIFO report withholds margin for unknown costs or returns and does not leak into public invoice or staff queries
+ok 111 - FIFO report withholds margin for unknown costs or returns and does not leak into public invoice or staff queries
+  ---
+  duration_ms: 0.501359
+  type: 'test'
+  ...
+# Subtest: Cashfree rejects unsafe numeric payment and refund identifiers instead of rounding them
+ok 112 - Cashfree rejects unsafe numeric payment and refund identifiers instead of rounding them
+  ---
+  duration_ms: 4.009321
+  type: 'test'
+  ...
+# (node:6019) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:6019) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///mnt/data/work/src/lib/marketplace-core.ts is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to /mnt/data/work/package.json.
+# Subtest: combo quote derives component total and stock bottleneck from genuine SKU rows
+ok 113 - combo quote derives component total and stock bottleneck from genuine SKU rows
+  ---
+  duration_ms: 1.669679
+  type: 'test'
+  ...
+# Subtest: combo validation rejects duplicate, malformed and excessive component quantities
+ok 114 - combo validation rejects duplicate, malformed and excessive component quantities
+  ---
+  duration_ms: 0.254526
+  type: 'test'
+  ...
+# Subtest: combo cart merge is all-or-nothing and preserves existing component quantities
+ok 115 - combo cart merge is all-or-nothing and preserves existing component quantities
+  ---
+  duration_ms: 0.340355
+  type: 'test'
+  ...
+# Subtest: combo cannot be added before start, after expiry or without owner compatibility approval
+ok 116 - combo cannot be added before start, after expiry or without owner compatibility approval
+  ---
+  duration_ms: 6.069511
+  type: 'test'
+  ...
+# Subtest: co-purchase ranking requires three genuine observed orders and available related stock
+ok 117 - co-purchase ranking requires three genuine observed orders and available related stock
+  ---
+  duration_ms: 0.575151
+  type: 'test'
+  ...
+# Subtest: unconfirmed INGCO placeholder hidden until published SKU; inactive brands remain hidden
+ok 118 - unconfirmed INGCO placeholder hidden until published SKU; inactive brands remain hidden
+  ---
+  duration_ms: 0.274095
+  type: 'test'
+  ...
+# Subtest: migration 048 restricts revisions, combination writes and co-purchase evidence to server
+ok 119 - migration 048 restricts revisions, combination writes and co-purchase evidence to server
+  ---
+  duration_ms: 0.459275
+  type: 'test'
+  ...
+# Subtest: combo API uses same-origin check and single optimistic cart mutation, not order creation
+ok 120 - combo API uses same-origin check and single optimistic cart mutation, not order creation
+  ---
+  duration_ms: 0.323479
+  type: 'test'
+  ...
+# Subtest: hero has original responsive image resources and no hardcoded offer amount
+ok 121 - hero has original responsive image resources and no hardcoded offer amount
+  ---
+  duration_ms: 0.870138
+  type: 'test'
+  ...
+# (node:6031) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:6031) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///mnt/data/work/src/lib/reconciliation-core.ts is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to /mnt/data/work/package.json.
+# Subtest: payment reconciliation keeps capture, refund and charges separate
+ok 122 - payment reconciliation keeps capture, refund and charges separate
+  ---
+  duration_ms: 1.207588
+  type: 'test'
+  ...
+# Subtest: payment mismatch rejects wrong payment, order, currency, amount and impossible refunded total
+ok 123 - payment mismatch rejects wrong payment, order, currency, amount and impossible refunded total
+  ---
+  duration_ms: 0.25795
+  type: 'test'
+  ...
+# Subtest: refund retries preserve identical key and amount
+ok 124 - refund retries preserve identical key and amount
+  ---
+  duration_ms: 0.427698
+  type: 'test'
+  ...
+# Subtest: refund response must identify the approved request and actual provider payment
+ok 125 - refund response must identify the approved request and actual provider payment
+  ---
+  duration_ms: 0.306554
+  type: 'test'
+  ...
+# Subtest: pending and failed refunds never become processed implicitly
+ok 126 - pending and failed refunds never become processed implicitly
+  ---
+  duration_ms: 0.105971
+  type: 'test'
+  ...
+# Subtest: delivered, RTO and delivery exception remain separate
+ok 127 - delivered, RTO and delivery exception remain separate
+  ---
+  duration_ms: 0.218731
+  type: 'test'
+  ...
+# Subtest: tracking rejects different or missing AWB
+ok 128 - tracking rejects different or missing AWB
+  ---
+  duration_ms: 0.174795
+  type: 'test'
+  ...
+# Subtest: pickup must have provider confirmation and token
+ok 129 - pickup must have provider confirmation and token
+  ---
+  duration_ms: 0.161094
+  type: 'test'
+  ...
+# Subtest: manifest response requires success and secure URL
+ok 130 - manifest response requires success and secure URL
+  ---
+  duration_ms: 0.374847
+  type: 'test'
+  ...
+# Subtest: CSV preserves quotes and blocks spreadsheet formulas
+ok 131 - CSV preserves quotes and blocks spreadsheet formulas
+  ---
+  duration_ms: 0.405114
+  type: 'test'
+  ...
+# Subtest: empty catalogue shows approved navigation metadata, not inventory filters, but exposes existing service routes
+ok 132 - empty catalogue shows approved navigation metadata, not inventory filters, but exposes existing service routes
+  ---
+  duration_ms: 0.931691
+  type: 'test'
+  ...
+# Subtest: footer uses matching dark surface and light foreground, wordmark inherits size and sections are labelled
+ok 133 - footer uses matching dark surface and light foreground, wordmark inherits size and sections are labelled
+  ---
+  duration_ms: 0.546307
+  type: 'test'
+  ...
+# (node:6053) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:6053) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///mnt/data/work/src/lib/handover-core.ts is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to /mnt/data/work/package.json.
+# Subtest: handover accepts only distinct unpublished review candidates
+ok 134 - handover accepts only distinct unpublished review candidates
+  ---
+  duration_ms: 5.416421
+  type: 'test'
+  ...
+# Subtest: duplicate review detects different SKU, punctuation-normalized model, variants and SKU
+ok 135 - duplicate review detects different SKU, punctuation-normalized model, variants and SKU
+  ---
+  duration_ms: 0.747492
+  type: 'test'
+  ...
+# Subtest: draft creation requires actual selling values and explicit confirmation, ignores dealer prices
+ok 136 - draft creation requires actual selling values and explicit confirmation, ignores dealer prices
+  ---
+  duration_ms: 1.167047
+  type: 'test'
+  ...
+# Subtest: private handover is server-only, admin-gated, checked before existing atomic draft RPC
+ok 137 - private handover is server-only, admin-gated, checked before existing atomic draft RPC
+  ---
+  duration_ms: 0.656674
+  type: 'test'
+  ...
+# Subtest: reuse existing categories when normalized spelling matches
+ok 138 - reuse existing categories when normalized spelling matches
+  ---
+  duration_ms: 0.241516
+  type: 'test'
+  ...
+# (node:6059) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:6059) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///mnt/data/work/src/lib/delivery-import.ts is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to /mnt/data/work/package.json.
+# Subtest: delivery import uses exact paise and retains leading zero in GST code
+ok 139 - delivery import uses exact paise and retains leading zero in GST code
+  ---
+  duration_ms: 6.003591
+  type: 'test'
+  ...
+# Subtest: delivery import rejects duplicate pincode and invalid fee or boolean
+ok 140 - delivery import rejects duplicate pincode and invalid fee or boolean
+  ---
+  duration_ms: 0.467458
+  type: 'test'
+  ...
+# Subtest: opaque Supabase keys use apikey not Bearer; legacy JWT keys retained
+ok 141 - opaque Supabase keys use apikey not Bearer; legacy JWT keys retained
+  ---
+  duration_ms: 0.227455
+  type: 'test'
+  ...
+# Subtest: readiness must not report unconfigured providers or stale/failed worker as ready
+ok 142 - readiness must not report unconfigured providers or stale/failed worker as ready
+  ---
+  duration_ms: 0.662844
+  type: 'test'
+  ...
+# Subtest: fresh install includes ordered migrations once and guard; no seed records
+ok 143 - fresh install includes ordered migrations once and guard; no seed records
+  ---
+  duration_ms: 2.202295
+  type: 'test'
+  ...
+# Subtest: live checkout rechecks provider only for new orders and keeps configured fees
+ok 144 - live checkout rechecks provider only for new orders and keeps configured fees
+  ---
+  duration_ms: 1.369384
+  type: 'test'
+  ...
+# (node:6061) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:6061) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///mnt/data/work/src/lib/catalogue-import.ts is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to /mnt/data/work/package.json.
+# Subtest: CSV handles quoted commas, escaped quotes, newline and exact paise
+ok 145 - CSV handles quoted commas, escaped quotes, newline and exact paise
+  ---
+  duration_ms: 1.518219
+  type: 'test'
+  ...
+# Subtest: invalid product rows fail the whole parser
+ok 146 - invalid product rows fail the whole parser
+  ---
+  duration_ms: 0.537594
+  type: 'test'
+  ...
+# Subtest: reject malformed CSV
+ok 147 - reject malformed CSV
+  ---
+  duration_ms: 0.15852
+  type: 'test'
+  ...
+# Subtest: courier chosen only from approved list, COD eligibility and cap
+ok 148 - courier chosen only from approved list, COD eligibility and cap
+  ---
+  duration_ms: 1.200628
+  type: 'test'
+  ...
+# Subtest: provider error or invalid rate never creates approval
+ok 149 - provider error or invalid rate never creates approval
+  ---
+  duration_ms: 0.188836
+  type: 'test'
+  ...
+# Subtest: import and approval RPCs restricted, no preview redirects
+ok 150 - import and approval RPCs restricted, no preview redirects
+  ---
+  duration_ms: 0.548601
+  type: 'test'
+  ...
+# (node:6086) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:6086) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///mnt/data/work/src/lib/media-core.ts is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to /mnt/data/work/package.json.
+# Subtest: account order cannot be accessed by cart or another account
+ok 151 - account order cannot be accessed by cart or another account
+  ---
+  duration_ms: 0.936167
+  type: 'test'
+  ...
+# Subtest: guest order requires original browser cart secret
+ok 152 - guest order requires original browser cart secret
+  ---
+  duration_ms: 0.159331
+  type: 'test'
+  ...
+# Subtest: reject spoofed file, SVG and oversize image
+ok 153 - reject spoofed file, SVG and oversize image
+  ---
+  duration_ms: 0.294776
+  type: 'test'
+  ...
+# Subtest: recognize supported file signatures
+ok 154 - recognize supported file signatures
+  ---
+  duration_ms: 0.20411
+  type: 'test'
+  ...
+# Subtest: sample routes and seed data removed from source
+ok 155 - sample routes and seed data removed from source
+  ---
+  duration_ms: 0.265963
+  type: 'test'
+  ...
+# Subtest: invoice access checks ownership before reading invoice
+ok 156 - invoice access checks ownership before reading invoice
+  ---
+  duration_ms: 0.252181
+  type: 'test'
+  ...
+# Subtest: cleanup removes retired demo routes and cache but preserves live data and credentials
+ok 157 - cleanup removes retired demo routes and cache but preserves live data and credentials
+  ---
+  duration_ms: 4.956275
+  type: 'test'
+  ...
+# Subtest: cleanup refuses linked paths
+ok 158 - cleanup refuses linked paths
+  ---
+  duration_ms: 1.375583
+  type: 'test'
+  ...
+# Subtest: cart API and clients use a consistent revision protocol
+ok 159 - cart API and clients use a consistent revision protocol
+  ---
+  duration_ms: 0.840543
+  type: 'test'
+  ...
+# Subtest: account cart identity and private signals are restricted to verified ownership
+ok 160 - account cart identity and private signals are restricted to verified ownership
+  ---
+  duration_ms: 0.342479
+  type: 'test'
+  ...
+# Subtest: catalogue signals contain only invalidation data; subscriptions have recovery polling
+ok 161 - catalogue signals contain only invalidation data; subscriptions have recovery polling
+  ---
+  duration_ms: 0.364573
+  type: 'test'
+  ...
+# (node:6098) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:6098) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///mnt/data/work/src/lib/mail-provider.ts is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to /mnt/data/work/package.json.
+# Subtest: Brevo maps sender, recipient, attachment and message ID
+ok 162 - Brevo maps sender, recipient, attachment and message ID
+  ---
+  duration_ms: 19.146723
+  type: 'test'
+  ...
+# Subtest: Resend compatibility and no automatic fallback to another provider
+ok 163 - Resend compatibility and no automatic fallback to another provider
+  ---
+  duration_ms: 0.746961
+  type: 'test'
+  ...
+# Subtest: rate limit is returned and missing acceptance or ambiguous failure is rejected
+ok 164 - rate limit is returned and missing acceptance or ambiguous failure is rejected
+  ---
+  duration_ms: 1.099925
+  type: 'test'
+  ...
+# Subtest: missing credentials, mismatched sender and invalid recipient fail before sending
+ok 165 - missing credentials, mismatched sender and invalid recipient fail before sending
+  ---
+  duration_ms: 0.201495
+  type: 'test'
+  ...
+# (node:6119) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:6119) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///mnt/data/work/src/lib/automation-core.ts is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to /mnt/data/work/package.json.
+# Subtest: worker outcomes are disjoint and skipped sends are never counted as completed
+ok 166 - worker outcomes are disjoint and skipped sends are never counted as completed
+  ---
+  duration_ms: 1.982162
+  type: 'test'
+  ...
+# Subtest: scheduler backoff is bounded and resets for active work or deferral
+ok 167 - scheduler backoff is bounded and resets for active work or deferral
+  ---
+  duration_ms: 0.513748
+  type: 'test'
+  ...
+# Subtest: compact scheduler suppresses identical idle reports but logs heartbeat, work and errors
+ok 168 - compact scheduler suppresses identical idle reports but logs heartbeat, work and errors
+  ---
+  duration_ms: 1.560634
+  type: 'test'
+  ...
+# Subtest: feature readiness keeps incomplete payment, shipping, owner consent and localhost recovery blocked
+ok 169 - feature readiness keeps incomplete payment, shipping, owner consent and localhost recovery blocked
+  ---
+  duration_ms: 1.123602
+  type: 'test'
+  ...
+# Subtest: billing and shipping readiness do not infer business approval or credentials
+ok 170 - billing and shipping readiness do not infer business approval or credentials
+  ---
+  duration_ms: 0.664246
+  type: 'test'
+  ...
+# Subtest: guest wishlist reads and subscriptions are gated by verified cart identity; writes stay protected
+ok 171 - guest wishlist reads and subscriptions are gated by verified cart identity; writes stay protected
+  ---
+  duration_ms: 0.664636
+  type: 'test'
+  ...
+# Subtest: activation does not overwrite credentials or enable checkout and requires explicit administrator confirmation
+ok 172 - activation does not overwrite credentials or enable checkout and requires explicit administrator confirmation
+  ---
+  duration_ms: 0.290881
+  type: 'test'
+  ...
+# Subtest: private env update preserves unrelated credentials, CRLF, and rejects duplicate switches
+ok 173 - private env update preserves unrelated credentials, CRLF, and rejects duplicate switches
+  ---
+  duration_ms: 0.830758
+  type: 'test'
+  ...
+# (node:6130) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:6130) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///mnt/data/work/src/lib/auth-email-template.ts is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to /mnt/data/work/package.json.
+# Subtest: all portals have recovery and reset endpoints
+ok 174 - all portals have recovery and reset endpoints
+  ---
+  duration_ms: 0.87882
+  type: 'test'
+  ...
+# Subtest: recovery uses provider tokens and role validation; confirmation is a POST action
+ok 175 - recovery uses provider tokens and role validation; confirmation is a POST action
+  ---
+  duration_ms: 0.322969
+  type: 'test'
+  ...
+# Subtest: new audit tables are private and recovery throttling is atomic
+ok 176 - new audit tables are private and recovery throttling is atomic
+  ---
+  duration_ms: 0.254124
+  type: 'test'
+  ...
+# Subtest: guest claim requires both verified email and guest cart ownership, without reassigning linked orders
+ok 177 - guest claim requires both verified email and guest cart ownership, without reassigning linked orders
+  ---
+  duration_ms: 0.228906
+  type: 'test'
+  ...
+# Subtest: pending staff invitation stays disabled and activation requires the authenticated identity
+ok 178 - pending staff invitation stays disabled and activation requires the authenticated identity
+  ---
+  duration_ms: 0.200374
+  type: 'test'
+  ...
+# Subtest: auth email templates escape user input and reject unsafe URL schemes
+ok 179 - auth email templates escape user input and reject unsafe URL schemes
+  ---
+  duration_ms: 0.421248
+  type: 'test'
+  ...
+# (node:6136) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:6136) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///mnt/data/work/src/lib/gst-core.ts is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to /mnt/data/work/package.json.
+# Subtest: merchant names remain separate and surname discrepancy does not invalidate GST identity
+ok 180 - merchant names remain separate and surname discrepancy does not invalidate GST identity
+  ---
+  duration_ms: 1.121629
+  type: 'test'
+  ...
+# Subtest: merchant profile rejects invalid GSTIN or mismatched state
+ok 181 - merchant profile rejects invalid GSTIN or mismatched state
+  ---
+  duration_ms: 0.342639
+  type: 'test'
+  ...
+# Subtest: provider configuration is not verification and dummy credentials never qualify
+ok 182 - provider configuration is not verification and dummy credentials never qualify
+  ---
+  duration_ms: 0.847423
+  type: 'test'
+  ...
+# Subtest: private merchant tables and RPCs have owner authorization; billing approval cannot be overwritten
+ok 183 - private merchant tables and RPCs have owner authorization; billing approval cannot be overwritten
+  ---
+  duration_ms: 0.616293
+  type: 'test'
+  ...
+# Subtest: merchant commissioning material stays outside Git, Vercel and public assets; preview activation blocked
+ok 184 - merchant commissioning material stays outside Git, Vercel and public assets; preview activation blocked
+  ---
+  duration_ms: 0.352744
+  type: 'test'
+  ...
+# (node:6152) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:6152) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///mnt/data/work/src/lib/catalogue-status.ts is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to /mnt/data/work/package.json.
+# Subtest: catalogue failures are sanitized and do not masquerade as zero inventory
+ok 185 - catalogue failures are sanitized and do not masquerade as zero inventory
+  ---
+  duration_ms: 1.556176
+  type: 'test'
+  ...
+# Subtest: mobile nav uses real routes, a single cart revision path and accessible icons
+ok 186 - mobile nav uses real routes, a single cart revision path and accessible icons
+  ---
+  duration_ms: 0.44194
+  type: 'test'
+  ...
+# Subtest: mobile search and filter sheets use modal dialogs and explicit close controls
+ok 187 - mobile search and filter sheets use modal dialogs and explicit close controls
+  ---
+  duration_ms: 0.331833
+  type: 'test'
+  ...
+# Subtest: approved hero film is a persistent admin-controlled setting, not a dependency for the store
+ok 188 - approved hero film is a persistent admin-controlled setting, not a dependency for the store
+  ---
+  duration_ms: 0.989999
+  type: 'test'
+  ...
+# Subtest: motion respects accessibility, visibility and playback failures
+ok 189 - motion respects accessibility, visibility and playback failures
+  ---
+  duration_ms: 0.281407
+  type: 'test'
+  ...
+# Subtest: workspace destinations map to existing routes and mark active navigation
+ok 190 - workspace destinations map to existing routes and mark active navigation
+  ---
+  duration_ms: 1.747176
+  type: 'test'
+  ...
+# Subtest: gallery supports keyboard, swipe and accessible zoom
+ok 191 - gallery supports keyboard, swipe and accessible zoom
+  ---
+  duration_ms: 0.227865
+  type: 'test'
+  ...
+# Subtest: restricted invoice and uniqueness guards
+ok 192 - restricted invoice and uniqueness guards
+  ---
+  duration_ms: 0.878851
+  type: 'test'
+  ...
+# Subtest: uncertain shipment calls are held for review
+ok 193 - uncertain shipment calls are held for review
+  ---
+  duration_ms: 0.116066
+  type: 'test'
+  ...
+# Subtest: realtime signals do not contain customer fields
+ok 194 - realtime signals do not contain customer fields
+  ---
+  duration_ms: 0.088073
+  type: 'test'
+  ...
+# Subtest: reconciliation never releases stock automatically
+ok 195 - reconciliation never releases stock automatically
+  ---
+  duration_ms: 0.183858
+  type: 'test'
+  ...
+# Subtest: owner events unique and queued only from verified order states
+ok 196 - owner events unique and queued only from verified order states
+  ---
+  duration_ms: 0.866772
+  type: 'test'
+  ...
+# Subtest: automatic invoice requires approved exact destination and billing settings
+ok 197 - automatic invoice requires approved exact destination and billing settings
+  ---
+  duration_ms: 0.161464
+  type: 'test'
+  ...
+# Subtest: owner recipient is server configured and retries are bounded
+ok 198 - owner recipient is server configured and retries are bounded
+  ---
+  duration_ms: 1.15603
+  type: 'test'
+  ...
+# Subtest: fairer payment recovery and owner integration
+ok 199 - fairer payment recovery and owner integration
+  ---
+  duration_ms: 0.221195
+  type: 'test'
+  ...
+# (node:6196) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:6196) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///mnt/data/work/src/lib/handover-core.ts is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to /mnt/data/work/package.json.
+# Subtest: client brand mapping retains 169 distinct private references and records supplied Stellar mapping without removing review requirements
+ok 200 - client brand mapping retains 169 distinct private references and records supplied Stellar mapping without removing review requirements
+  ---
+  duration_ms: 3.997653
+  type: 'test'
+  ...
+# Subtest: receipt SQL requires owner approval, locks receipt and SKU, uses original stock adjustment transaction and separates costs
+ok 201 - receipt SQL requires owner approval, locks receipt and SKU, uses original stock adjustment transaction and separates costs
+  ---
+  duration_ms: 0.385194
+  type: 'test'
+  ...
+# Subtest: offline price uses same exact pricing helper, separate table and audit with MRP guard
+ok 202 - offline price uses same exact pricing helper, separate table and audit with MRP guard
+  ---
+  duration_ms: 1.288762
+  type: 'test'
+  ...
+# Subtest: hourly reminder retains one report per hour and distinguishes critical stock
+ok 203 - hourly reminder retains one report per hour and distinguishes critical stock
+  ---
+  duration_ms: 0.389329
+  type: 'test'
+  ...
+# Subtest: private preview prevents checkout submission, automation and main provider adapters
+ok 204 - private preview prevents checkout submission, automation and main provider adapters
+  ---
+  duration_ms: 0.326004
+  type: 'test'
+  ...
+# Subtest: comparison uses only published catalogue and bounded selections; completeness does not invent commercial values
+ok 205 - comparison uses only published catalogue and bounded selections; completeness does not invent commercial values
+  ---
+  duration_ms: 0.213794
+  type: 'test'
+  ...
+# Subtest: private catalogue deployment is owner-gated, immutable and never a public bucket
+ok 206 - private catalogue deployment is owner-gated, immutable and never a public bucket
+  ---
+  duration_ms: 0.624695
+  type: 'test'
+  ...
+# (node:6203) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:6203) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///mnt/data/work/src/lib/product-presentation.ts is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to /mnt/data/work/package.json.
+# Subtest: discount is calculated from actual reference MRP, rejects invalid or equal prices
+ok 207 - discount is calculated from actual reference MRP, rejects invalid or equal prices
+  ---
+  duration_ms: 1.389504
+  type: 'test'
+  ...
+# Subtest: variant selector only returns same family and distinct SKU rows
+ok 208 - variant selector only returns same family and distinct SKU rows
+  ---
+  duration_ms: 0.885321
+  type: 'test'
+  ...
+# Subtest: specifications parse labelled values and reject invalid duplicate inputs
+ok 209 - specifications parse labelled values and reject invalid duplicate inputs
+  ---
+  duration_ms: 0.57476
+  type: 'test'
+  ...
+# Subtest: cart confirmation animation and checkout navigation follow successful server response
+ok 210 - cart confirmation animation and checkout navigation follow successful server response
+  ---
+  duration_ms: 0.650104
+  type: 'test'
+  ...
+# Subtest: delivery check reads real SKU stock, approved zones and configured billing rule
+ok 211 - delivery check reads real SKU stock, approved zones and configured billing rule
+  ---
+  duration_ms: 0.335087
+  type: 'test'
+  ...
+# Subtest: password recovery exchanges provider code; changes require authenticated user
+ok 212 - password recovery exchanges provider code; changes require authenticated user
+  ---
+  duration_ms: 1.756269
+  type: 'test'
+  ...
+# Subtest: product metadata migration preserves existing prices and SKU inventory
+ok 213 - product metadata migration preserves existing prices and SKU inventory
+  ---
+  duration_ms: 0.366645
+  type: 'test'
+  ...
+# Subtest: product SEO exposes actual offer price, stock and a safe script payload
+ok 214 - product SEO exposes actual offer price, stock and a safe script payload
+  ---
+  duration_ms: 0.400567
+  type: 'test'
+  ...
+# (node:6213) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:6213) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///mnt/data/work/src/lib/provider-health.ts is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to /mnt/data/work/package.json.
+# Subtest: missing credentials do not initiate network requests
+ok 215 - missing credentials do not initiate network requests
+  ---
+  duration_ms: 1.243172
+  type: 'test'
+  ...
+# Subtest: read-only probes verify responses without leaking credentials or returned records
+ok 216 - read-only probes verify responses without leaking credentials or returned records
+  ---
+  duration_ms: 28.232999
+  type: 'test'
+  ...
+# Subtest: provider rejects invalid response and hides raw error
+ok 217 - provider rejects invalid response and hides raw error
+  ---
+  duration_ms: 0.347136
+  type: 'test'
+  ...
+# Subtest: reference catalogue stays outside sellable product records, private until owner review
+ok 218 - reference catalogue stays outside sellable product records, private until owner review
+  ---
+  duration_ms: 1.253588
+  type: 'test'
+  ...
+# Subtest: reference photos use private storage and explicit owner confirmation
+ok 219 - reference photos use private storage and explicit owner confirmation
+  ---
+  duration_ms: 0.347677
+  type: 'test'
+  ...
+# Subtest: account checks configuration before creating auth session
+ok 220 - account checks configuration before creating auth session
+  ---
+  duration_ms: 1.047216
+  type: 'test'
+  ...
+# Subtest: admin fails closed on missing configuration
+ok 221 - admin fails closed on missing configuration
+  ---
+  duration_ms: 0.144299
+  type: 'test'
+  ...
+# Subtest: shader includes motion and cleanup safeguards
+ok 222 - shader includes motion and cleanup safeguards
+  ---
+  duration_ms: 1.217794
+  type: 'test'
+  ...
+# Subtest: promotion no longer uses fixed global aside
+ok 223 - promotion no longer uses fixed global aside
+  ---
+  duration_ms: 0.307616
+  type: 'test'
+  ...
+# (node:6241) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:6241) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///mnt/data/work/src/lib/coupon-core.ts is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to /mnt/data/work/package.json.
+# Subtest: coupon normalization and integer unit discount preserve nonnegative price
+ok 224 - coupon normalization and integer unit discount preserve nonnegative price
+  ---
+  duration_ms: 2.852599
+  type: 'test'
+  ...
+# Subtest: transactional coupon consumption locks rule and discounted line amounts; expected total remains authoritative
+ok 225 - transactional coupon consumption locks rule and discounted line amounts; expected total remains authoritative
+  ---
+  duration_ms: 0.47551
+  type: 'test'
+  ...
+# Subtest: bank input normalizes INR to integer paise and rejects conflicting identifiers, invalid dates and negative amounts
+ok 226 - bank input normalizes INR to integer paise and rejects conflicting identifiers, invalid dates and negative amounts
+  ---
+  duration_ms: 1.791333
+  type: 'test'
+  ...
+# Subtest: statement reconciliation is evidence-only and prevents duplicate ledger allocation
+ok 227 - statement reconciliation is evidence-only and prevents duplicate ledger allocation
+  ---
+  duration_ms: 0.444734
+  type: 'test'
+  ...
+# Subtest: Excel exporter emits real ZIP OOXML and never writes formula cells
+ok 228 - Excel exporter emits real ZIP OOXML and never writes formula cells
+  ---
+  duration_ms: 1.685903
+  type: 'test'
+  ...
+# Subtest: staff read-only access is not an admin grant; queries are permission gated
+ok 229 - staff read-only access is not an admin grant; queries are permission gated
+  ---
+  duration_ms: 0.329319
+  type: 'test'
+  ...
+# Subtest: WhatsApp requires explicit owner consent and complete settings; template request validates acceptance
+ok 230 - WhatsApp requires explicit owner consent and complete settings; template request validates acceptance
+  ---
+  duration_ms: 23.977646
+  type: 'test'
+  ...
+# Subtest: reminders require verified opted-in customer and exclude purchased or recent carts
+ok 231 - reminders require verified opted-in customer and exclude purchased or recent carts
+  ---
+  duration_ms: 0.383741
+  type: 'test'
+  ...
+# Subtest: reverse pickup uses approved warehouse, purchased SKU and no COD collection
+ok 232 - reverse pickup uses approved warehouse, purchased SKU and no COD collection
+  ---
+  duration_ms: 0.856797
+  type: 'test'
+  ...
+# Subtest: reverse booking rejects forward shipments and preserves partial booking for manual review
+ok 233 - reverse booking rejects forward shipments and preserves partial booking for manual review
+  ---
+  duration_ms: 0.685548
+  type: 'test'
+  ...
+# Subtest: coupon invoice records discount without subtracting it twice
+ok 234 - coupon invoice records discount without subtracting it twice
+  ---
+  duration_ms: 15.757399
+  type: 'test'
+  ...
+# (node:6262) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:6262) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///mnt/data/work/src/lib/department-core.ts is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to /mnt/data/work/package.json.
+# Subtest: one Operations assignment authorizes all workstations but no owner or arbitrary role
+ok 235 - one Operations assignment authorizes all workstations but no owner or arbitrary role
+  ---
+  duration_ms: 1.042488
+  type: 'test'
+  ...
+# Subtest: new employee inputs require operations assignment
+ok 236 - new employee inputs require operations assignment
+  ---
+  duration_ms: 0.492867
+  type: 'test'
+  ...
+# Subtest: combined operator completes cod workflow with owner and test worker controls separate
+ok 237 - combined operator completes cod workflow with owner and test worker controls separate
+  ---
+  duration_ms: 0.948857
+  type: 'test'
+  ...
+# Subtest: combined operator completes prepaid workflow with owner and test worker controls separate
+ok 238 - combined operator completes prepaid workflow with owner and test worker controls separate
+  ---
+  duration_ms: 0.206372
+  type: 'test'
+  ...
+# Subtest: migration enforces singleton, role separation and no destructive identity changes
+ok 239 - migration enforces singleton, role separation and no destructive identity changes
+  ---
+  duration_ms: 1.852074
+  type: 'test'
+  ...
+# Subtest: commerce disabled by default
+ok 240 - commerce disabled by default
+  ---
+  duration_ms: 0.912431
+  type: 'test'
+  ...
+# Subtest: transaction locks stock and checks expected total
+ok 241 - transaction locks stock and checks expected total
+  ---
+  duration_ms: 0.156346
+  type: 'test'
+  ...
+# Subtest: RPC access restricted
+ok 242 - RPC access restricted
+  ---
+  duration_ms: 0.128945
+  type: 'test'
+  ...
+# Subtest: payment capture checks amount and unique reference
+ok 243 - payment capture checks amount and unique reference
+  ---
+  duration_ms: 1.146866
+  type: 'test'
+  ...
+# Subtest: storefront uses one dedicated stylesheet and no workspace storefront overrides
+ok 244 - storefront uses one dedicated stylesheet and no workspace storefront overrides
+  ---
+  duration_ms: 1.198715
+  type: 'test'
+  ...
+# Subtest: orbital shader is procedural, interactive and cleans up its listeners
+ok 245 - orbital shader is procedural, interactive and cleans up its listeners
+  ---
+  duration_ms: 1.669337
+  type: 'test'
+  ...
+# Subtest: new storefront sources photography from the catalogue and retains revision-backed cart
+ok 246 - new storefront sources photography from the catalogue and retains revision-backed cart
+  ---
+  duration_ms: 0.777307
+  type: 'test'
+  ...
+# Subtest: customer order listing is scoped to authenticated user
+ok 247 - customer order listing is scoped to authenticated user
+  ---
+  duration_ms: 1.051963
+  type: 'test'
+  ...
+# Subtest: checkout links only confirmed matching account email
+ok 248 - checkout links only confirmed matching account email
+  ---
+  duration_ms: 0.225331
+  type: 'test'
+  ...
+# Subtest: content writes recheck administrator authorization
+ok 249 - content writes recheck administrator authorization
+  ---
+  duration_ms: 1.65778
+  type: 'test'
+  ...
+# Subtest: content table has RLS and restricted grants
+ok 250 - content table has RLS and restricted grants
+  ---
+  duration_ms: 0.267645
+  type: 'test'
+  ...
+# Subtest: catalogue renders bounded page and reduced motion cart effects
+ok 251 - catalogue renders bounded page and reduced motion cart effects
+  ---
+  duration_ms: 0.2839
+  type: 'test'
+  ...
+# (node:6296) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:6296) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///mnt/data/work/src/lib/catalogue-import.ts is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to /mnt/data/work/package.json.
+# Subtest: migration list is contiguous and strips only outer transaction wrappers
+ok 252 - migration list is contiguous and strips only outer transaction wrappers
+  ---
+  duration_ms: 15.970842
+  type: 'test'
+  ...
+# Subtest: migration applies all missing SQL in one transaction with ledger
+ok 253 - migration applies all missing SQL in one transaction with ledger
+  ---
+  duration_ms: 1.35328
+  type: 'test'
+  ...
+# Subtest: migration failure and checksum mismatch roll back without applying other migrations
+ok 254 - migration failure and checksum mismatch roll back without applying other migrations
+  ---
+  duration_ms: 0.546187
+  type: 'test'
+  ...
+# Subtest: legacy database requires an explicit matching baseline
+ok 255 - legacy database requires an explicit matching baseline
+  ---
+  duration_ms: 0.661081
+  type: 'test'
+  ...
+# Subtest: database connection is tied to project, TLS is enforced and transaction pooler rejected
+ok 256 - database connection is tied to project, TLS is enforced and transaction pooler rejected
+  ---
+  duration_ms: 0.905501
+  type: 'test'
+  ...
+# Subtest: environment fills only missing values and preserves existing secrets
+ok 257 - environment fills only missing values and preserves existing secrets
+  ---
+  duration_ms: 2.276221
+  type: 'test'
+  ...
+# Subtest: empty templates are not seed data; actual seed files are validated
+ok 258 - empty templates are not seed data; actual seed files are validated
+  ---
+  duration_ms: 1.933707
+  type: 'test'
+  ...
+# Subtest: approved seed has no duplicate opening stock on repeated execution
+ok 259 - approved seed has no duplicate opening stock on repeated execution
+  ---
+  duration_ms: 0.562992
+  type: 'test'
+  ...
+# Subtest: seed failure rolls back the whole batch
+ok 260 - seed failure rolls back the whole batch
+  ---
+  duration_ms: 0.706911
+  type: 'test'
+  ...
+# Subtest: seed policy rejects missing GST and unmeasured courier profile
+ok 261 - seed policy rejects missing GST and unmeasured courier profile
+  ---
+  duration_ms: 0.567148
+  type: 'test'
+  ...
+# Subtest: billing-only approval cannot block automatic courier selection; activation requires payment method
+ok 262 - billing-only approval cannot block automatic courier selection; activation requires payment method
+  ---
+  duration_ms: 0.299654
+  type: 'test'
+  ...
+# (node:6307) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:6307) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///mnt/data/work/src/lib/tool-discovery.ts is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to /mnt/data/work/package.json.
+# Subtest: department and brand discovery use actual product text and synonyms
+ok 263 - department and brand discovery use actual product text and synonyms
+  ---
+  duration_ms: 1.873427
+  type: 'test'
+  ...
+# Subtest: enquiry text is encoded, includes actual requested data and no hidden submission
+ok 264 - enquiry text is encoded, includes actual requested data and no hidden submission
+  ---
+  duration_ms: 0.586708
+  type: 'test'
+  ...
+# Subtest: editorial discovery remains separate from actual stock and order records
+ok 265 - editorial discovery remains separate from actual stock and order records
+  ---
+  duration_ms: 0.563874
+  type: 'test'
+  ...
+# (node:6328) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:6328) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///mnt/data/work/src/lib/print-profile-core.ts is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to /mnt/data/work/package.json.
+# Subtest: label-only excludes physical invoices without affecting invoice document creation; standard enables both
+ok 266 - label-only excludes physical invoices without affecting invoice document creation; standard enables both
+  ---
+  duration_ms: 1.914419
+  type: 'test'
+  ...
+# Subtest: paper presets and custom dimensions reject unsupported automatic invoice or invalid label sizes
+ok 267 - paper presets and custom dimensions reject unsupported automatic invoice or invalid label sizes
+  ---
+  duration_ms: 1.059094
+  type: 'test'
+  ...
+# Subtest: managed route requires installed printer, supported dimensions and matching document type
+ok 268 - managed route requires installed printer, supported dimensions and matching document type
+  ---
+  duration_ms: 0.414788
+  type: 'test'
+  ...
+# Subtest: AWB geometry preserves exact original page; wrong paper, crop, rotation and multi-page label held
+ok 269 - AWB geometry preserves exact original page; wrong paper, crop, rotation and multi-page label held
+  ---
+  duration_ms: 0.658477
+  type: 'test'
+  ...
+# Subtest: managed label claim uses pinned route, hashes exact bytes and never resubmits after acknowledgement loss
+ok 270 - managed label claim uses pinned route, hashes exact bytes and never resubmits after acknowledgement loss
+  ---
+  duration_ms: 43.906177
+  type: 'test'
+  ...
+# Subtest: managed print refuses mismatched document geometry, missing route or wrong checksum before submitting
+ok 271 - managed print refuses mismatched document geometry, missing route or wrong checksum before submitting
+  ---
+  duration_ms: 18.016941
+  type: 'test'
+  ...
+# Subtest: managed routing and audit migration includes owner gating, credential and heartbeat checks, policy lock, fallback, attempt evidence and safe expired claim handling
+ok 272 - managed routing and audit migration includes owner gating, credential and heartbeat checks, policy lock, fallback, attempt evidence and safe expired claim handling
+  ---
+  duration_ms: 0.648502
+  type: 'test'
+  ...
+# Subtest: owner calibration endpoint is authenticated and carries non-commercial watermark; preview print endpoint denied
+ok 273 - owner calibration endpoint is authenticated and carries non-commercial watermark; preview print endpoint denied
+  ---
+  duration_ms: 0.307035
+  type: 'test'
+  ...
+# Subtest: manual invoice layouts keep bounded usable text widths and correct paper dimensions
+ok 274 - manual invoice layouts keep bounded usable text widths and correct paper dimensions
+  ---
+  duration_ms: 0.467508
+  type: 'test'
+  ...
+# (node:6339) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:6339) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///mnt/data/work/src/lib/handover-core.ts is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to /mnt/data/work/package.json.
+# Subtest: updated catalogue retains all review keys and proposed SKUs, with mapped identity separate
+ok 275 - updated catalogue retains all review keys and proposed SKUs, with mapped identity separate
+  ---
+  duration_ms: 2.007179
+  type: 'test'
+  ...
+# Subtest: updated mapping accounts for all seven brand groups without accepting unsupported commercial data
+ok 276 - updated mapping accounts for all seven brand groups without accepting unsupported commercial data
+  ---
+  duration_ms: 0.787863
+  type: 'test'
+  ...
+# Subtest: original catalogue evidence and source records remain available and private
+ok 277 - original catalogue evidence and source records remain available and private
+  ---
+  duration_ms: 2.823666
+  type: 'test'
+  ...
+# Subtest: no sample storefront sources or assets shipped
+ok 278 - no sample storefront sources or assets shipped
+  ---
+  duration_ms: 1.472209
+  type: 'test'
+  ...
+# Subtest: reviews require linked confirmed paid order and only published reviews visible
+ok 279 - reviews require linked confirmed paid order and only published reviews visible
+  ---
+  duration_ms: 0.388137
+  type: 'test'
+  ...
+# Subtest: stock adjustment is atomic and restricted to service role
+ok 280 - stock adjustment is atomic and restricted to service role
+  ---
+  duration_ms: 1.254279
+  type: 'test'
+  ...
+# Subtest: live admin mutations check authorization and finance does not mark COD collected
+ok 281 - live admin mutations check authorization and finance does not mark COD collected
+  ---
+  duration_ms: 0.357432
+  type: 'test'
+  ...
+1..281
+# tests 281
+# suites 0
+# pass 281
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2415.480304

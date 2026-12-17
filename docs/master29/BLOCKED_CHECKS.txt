@@ -1,0 +1,6 @@
+Dependency install (offline): ENOTCACHED, @supabase/ssr.
+Full typecheck attempted: required Next.js/React/Supabase type declarations unavailable. Syntax scan is not a typecheck.
+Production build attempted: next executable not found.
+PostgreSQL migration execution and concurrency tests: not performed, no staging database available.
+Browser/visual, physical printer, external Cashfree/Shiprocket/Brevo: not performed.
+Manufacturer download: DNS resolution failed and download tool failed. Six official model-page links recorded, no new image bytes downloaded.

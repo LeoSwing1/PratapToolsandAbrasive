@@ -1,0 +1,9 @@
+import Link from 'next/link';
+import {session,db} from '../../../lib/db';
+import {origin,portalAllowed} from '../../../lib/auth-recovery';
+import {createHash} from 'node:crypto';
+import {redirect} from 'next/navigation';
+import {z} from 'zod';
+export const dynamic='force-dynamic';
+async function resend(f:FormData){'use server';try{const email=z.string().trim().email().max(200).parse(f.get('email')).toLowerCase();if(process.env.PT_PRIVATE_PREVIEW!=='true'&&process.env.VERCEL_ENV!=='preview'){const d=db();const key=createHash('sha256').update('signup-resend:'+email).digest('hex');const claim=await d.rpc('auth_recovery_claim',{email_key:key});if(!claim.error&&claim.data===true){const lookup=await d.rpc('auth_identity_lookup',{account_email:email});const identity=lookup.data?.[0];if(!lookup.error&&identity&&!identity.verified&&await portalAllowed(identity.uid,'account')){const s=await session();await s.auth.resend({type:'signup',email,options:{emailRedirectTo:origin()+'/auth/confirm-email'}});}}}}catch{}redirect('/account/resend-verification?notice=sent');}
+export default async function Resend({searchParams}:{searchParams:Promise<{notice?:string}>}){const {notice}=await searchParams;return <section className="pt-account"><Link href="/account">← Sign in</Link><h1>Resend email verification</h1><p>Enter the address used to register your customer account. A valid pending account can request a new verification email after the cooldown.</p>{notice&&<p role="status">{notice==='invalid'?'The link was invalid or expired. Request a new one.':'If an eligible account exists, a verification email has been requested. Check your inbox and spam folder.'}</p>}<form action={resend}><label className="field">Registered email<input name="email" type="email" required maxLength={200}/></label><button>Request verification email</button></form></section>}

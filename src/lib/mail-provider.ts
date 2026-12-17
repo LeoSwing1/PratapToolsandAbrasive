@@ -9,7 +9,7 @@ export async function sendTransactional(mail:Mail,eventId:string,env:Env=process
  const provider=mailProvider(env), from=mail.from.trim();
  if(from!==env.NOTIFICATION_FROM?.trim()||!mail.to.length||mail.to.some(x=>!/^\S+@[^\s@]+\.[^\s@]+$/.test(x)))throw Error('Invalid sender or recipient');
  const brevo=provider==='brevo';
- const body=brevo?{sender:{email:from,name:env.BREVO_SENDER_NAME?.trim()||'Pratap Tools'},to:mail.to.map(email=>({email})),subject:mail.subject,textContent:mail.text,htmlContent:mail.html,attachment:mail.attachments?.map(x=>({name:x.filename,content:x.content})),headers:{'Idempotency-Key':eventId}}:mail;
+ const body=brevo?{sender:{email:from,name:env.BREVO_SENDER_NAME?.trim()||'NEW PRATAP TOOL & ABRASIVE'},to:mail.to.map(email=>({email})),subject:mail.subject,textContent:mail.text,htmlContent:mail.html,attachment:mail.attachments?.map(x=>({name:x.filename,content:x.content})),headers:{'Idempotency-Key':eventId}}:mail;
  const headers:Record<string,string>={'Content-Type':'application/json',Accept:'application/json'};
  if(brevo)headers['api-key']=env.BREVO_API_KEY!.trim();else{headers.Authorization='Bearer '+env.RESEND_API_KEY!.trim();headers['Idempotency-Key']=eventId;}
  const response=await fetcher(brevo?'https://api.brevo.com/v3/smtp/email':'https://api.resend.com/emails',{method:'POST',headers,body:JSON.stringify(body),signal:AbortSignal.timeout(12000),redirect:'error'});

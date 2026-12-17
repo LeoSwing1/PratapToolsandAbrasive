@@ -1,0 +1,21 @@
+
+> pratap-tools@1.0.0-master.29 catalogue:photo-audit
+> node --experimental-strip-types scripts/audit-photo-candidates.mjs
+
+┌────────────┬───────┬────────────┬─────────┐
+│ (index)    │ total │ candidates │ missing │
+├────────────┼───────┼────────────┼─────────┤
+│ Makita     │ 26    │ 6          │ 20      │
+│ Bosch      │ 45    │ 15         │ 30      │
+│ Endico     │ 22    │ 21         │ 1       │
+│ Eastman    │ 33    │ 0          │ 33      │
+│ Turtle     │ 13    │ 0          │ 13      │
+│ Eibenstock │ 22    │ 0          │ 22      │
+│ Stellar    │ 8     │ 0          │ 8       │
+└────────────┴───────┴────────────┴─────────┘
+42/169 local candidate files verified for integrity; 127 missing. No publication or model/rights approval implied.
+(node:4294) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:4294) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///tmp/pt29/base/src/lib/catalogue-import.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /tmp/pt29/base/package.json.

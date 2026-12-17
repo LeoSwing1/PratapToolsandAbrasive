@@ -1,0 +1,47 @@
+
+> pratap-tools@1.0.0-master.27 typecheck
+> tsc --noEmit
+
+src/app/account/credit-notes/page.tsx(1,126): error TS2307: Cannot find module 'next/navigation' or its corresponding type declarations.
+src/app/account/credit-notes/page.tsx(1,161): error TS2307: Cannot find module 'next/link' or its corresponding type declarations.
+src/app/account/credit-notes/page.tsx(2,254): error TS7006: Parameter 'x' implicitly has an 'any' type.
+src/app/account/credit-notes/page.tsx(2,447): error TS7026: JSX element implicitly has type 'any' because no interface 'JSX.IntrinsicElements' exists.
+src/app/account/credit-notes/page.tsx(2,514): error TS7026: JSX element implicitly has type 'any' because no interface 'JSX.IntrinsicElements' exists.
+src/app/account/credit-notes/page.tsx(2,530): error TS7026: JSX element implicitly has type 'any' because no interface 'JSX.IntrinsicElements' exists.
+src/app/account/credit-notes/page.tsx(2,559): error TS7026: JSX element implicitly has type 'any' because no interface 'JSX.IntrinsicElements' exists.
+src/app/account/credit-notes/page.tsx(2,597): error TS7026: JSX element implicitly has type 'any' because no interface 'JSX.IntrinsicElements' exists.
+src/app/account/credit-notes/page.tsx(2,619): error TS7026: JSX element implicitly has type 'any' because no interface 'JSX.IntrinsicElements' exists.
+src/app/account/credit-notes/page.tsx(2,668): error TS7026: JSX element implicitly has type 'any' because no interface 'JSX.IntrinsicElements' exists.
+src/app/account/credit-notes/page.tsx(2,684): error TS7006: Parameter 'c' implicitly has an 'any' type.
+src/app/account/credit-notes/page.tsx(2,687): error TS7026: JSX element implicitly has type 'any' because no interface 'JSX.IntrinsicElements' exists.
+src/app/account/credit-notes/page.tsx(2,701): error TS7026: JSX element implicitly has type 'any' because no interface 'JSX.IntrinsicElements' exists.
+src/app/account/credit-notes/page.tsx(2,770): error TS7026: JSX element implicitly has type 'any' because no interface 'JSX.IntrinsicElements' exists.
+src/app/account/credit-notes/page.tsx(2,774): error TS7026: JSX element implicitly has type 'any' because no interface 'JSX.IntrinsicElements' exists.
+src/app/account/credit-notes/page.tsx(2,780): error TS7026: JSX element implicitly has type 'any' because no interface 'JSX.IntrinsicElements' exists.
+src/app/account/login/page.tsx(1,24): error TS2307: Cannot find module 'next/navigation' or its corresponding type declarations.
+src/app/account/page.tsx(2,23): error TS2307: Cannot find module 'next/headers' or its corresponding type declarations.
+src/app/account/page.tsx(2,238): error TS2307: Cannot find module 'next/navigation' or its corresponding type declarations.
+src/app/account/page.tsx(2,272): error TS2307: Cannot find module 'zod' or its corresponding type declarations.
+src/app/account/page.tsx(2,295): error TS2307: Cannot find module 'next/link' or its corresponding type declarations.
+src/app/account/page.tsx(4,1746): error TS7026: JSX element implicitly has type 'any' because no interface 'JSX.IntrinsicElements' exists.
+src/app/account/page.tsx(4,1807): error TS7026: JSX element implicitly has type 'any' because no interface 'JSX.IntrinsicElements' exists.
+src/app/account/page.tsx(4,1823): error TS7026: JSX element implicitly has type 'any' because no interface 'JSX.IntrinsicElements' exists.
+src/app/account/page.tsx(4,1837): error TS7026: JSX element implicitly has type 'any' because no interface 'JSX.IntrinsicElements' exists.
+src/app/account/page.tsx(4,2176): error TS7026: JSX element implicitly has type 'any' because no interface 'JSX.IntrinsicElements' exists.
+src/app/account/page.tsx(4,2181): error TS7026: JSX element implicitly has type 'any' because no interface 'JSX.IntrinsicElements' exists.
+src/app/account/page.tsx(4,2201): error TS7026: JSX element implicitly has type 'any' because no interface 'JSX.IntrinsicElements' exists.
+src/app/account/page.tsx(4,2231): error TS7026: JSX element implicitly has type 'any' because no interface 'JSX.IntrinsicElements' exists.
+src/app/account/page.tsx(4,2274): error TS7026: JSX element implicitly has type 'any' because no interface 'JSX.IntrinsicElements' exists.
+src/app/account/page.tsx(4,2282): error TS7026: JSX element implicitly has type 'any' because no interface 'JSX.IntrinsicElements' exists.
+src/app/account/page.tsx(4,2315): error TS7026: JSX element implicitly has type 'any' because no interface 'JSX.IntrinsicElements' exists.
+src/app/account/page.tsx(4,2413): error TS7026: JSX element implicitly has type 'any' because no interface 'JSX.IntrinsicElements' exists.
+src/app/account/page.tsx(4,2421): error TS7026: JSX element implicitly has type 'any' because no interface 'JSX.IntrinsicElements' exists.
+src/app/account/page.tsx(4,2462): error TS7026: JSX element implicitly has type 'any' because no interface 'JSX.IntrinsicElements' exists.
+src/app/account/page.tsx(4,2524): error TS7026: JSX element implicitly has type 'any' because no interface 'JSX.IntrinsicElements' exists.
+src/app/account/page.tsx(4,2531): error TS7026: JSX element implicitly has type 'any' because no interface 'JSX.IntrinsicElements' exists.
+src/app/account/page.tsx(4,2671): error TS7026: JSX element implicitly has type 'any' because no interface 'JSX.IntrinsicElements' exists.
+src/app/account/page.tsx(4,2675): error TS7026: JSX element implicitly has type 'any' because no interface 'JSX.IntrinsicElements' exists.
+src/app/account/page.tsx(4,2713): error TS7026: JSX element implicitly has type 'any' because no interface 'JSX.IntrinsicElements' exists.
+src/app/account/page.tsx(4,2717): error TS7026: JSX element implicitly has type 'any' because no interface 'JSX.IntrinsicElements' exists.
+[Excerpt; 8668 output lines. Missing dependencies preclude meaningful full typecheck.]
+Exit code: 2

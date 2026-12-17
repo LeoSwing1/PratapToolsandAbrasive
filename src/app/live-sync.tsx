@@ -17,4 +17,4 @@ export function useLiveSync(scope:SyncScope,onChange:()=>void,enabled=true){
 }
 export default function LiveRefresh({scope}:{scope:SyncScope}){const router=useRouter();useLiveSync(scope,()=>router.refresh());return null;}
 
-export function RouteLiveRefresh(){const path=usePathname();const scope:SyncScope=path.startsWith("/admin")?"admin":path.startsWith("/account")||path.startsWith("/track")?"private":"catalogue";return <LiveRefresh scope={scope}/>;}
+export function RouteLiveRefresh(){const path=usePathname();const scope:SyncScope=(path.startsWith("/admin")||path.startsWith("/staff"))?"admin":path.startsWith("/account")||path.startsWith("/track")?"private":"catalogue";return <LiveRefresh scope={scope}/>;}

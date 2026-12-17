@@ -1,0 +1,1 @@
+Full typecheck attempted; dependency declarations missing (Next.js, React and others). No full typecheck certification.

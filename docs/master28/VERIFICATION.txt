@@ -1,0 +1,1 @@
+275 TypeScript/TSX files parsed; zero syntax diagnostics. Full tsc --noEmit attempted; blocked by missing Next.js, React and other project dependency declarations. No live Supabase or browser tests executed.
