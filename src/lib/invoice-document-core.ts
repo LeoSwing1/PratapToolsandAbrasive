@@ -148,7 +148,18 @@ export function invoiceDocument(
   const feeTax = fees.reduce((sum: number, f: any) => sum + Number(f.tax_paise), 0);
   const taxPaise = Number(order.tax_paise) + feeTax;
   const grandTotalPaise = Number(order.total_paise);
-  const totalsSplit = split(taxPaise, intraState);
+
+  /* The summary must be the sum of the printed lines, not a second split of the aggregate.
+     Splitting the total separately could leave the CGST column adding to one figure while the
+     CGST total showed another, by a paise, whenever an odd line tax was rounded. */
+  const totalsSplit = rows.reduce(
+    (sum, row) => ({
+      cgstPaise: sum.cgstPaise + row.cgstPaise,
+      sgstPaise: sum.sgstPaise + row.sgstPaise,
+      igstPaise: sum.igstPaise + row.igstPaise,
+    }),
+    {cgstPaise: 0, sgstPaise: 0, igstPaise: 0},
+  );
 
   const shipTo: InvoiceParty = {
     name: String(order.customer_name),
@@ -179,8 +190,11 @@ export function invoiceDocument(
       address: String(seller.seller_address),
       gstin: String(seller.gstin),
       stateCode: String(seller.state_code),
-      phone: contact.phone ?? null,
-      email: contact.email ?? null,
+      /* Prefer what the invoice itself recorded. Current settings are only a fallback for
+         invoices issued before the contact was snapshotted, so a reprint of an old invoice never
+         silently shows a number the business no longer uses as if it had been printed then. */
+      phone: seller.support_phone ?? contact.phone ?? null,
+      email: seller.support_email ?? contact.email ?? null,
     },
     billTo, shipTo,
     separateBilling: !!recipient,

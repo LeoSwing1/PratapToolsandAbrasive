@@ -124,3 +124,96 @@
   .pt-gst-filter{flex-direction:column;align-items:stretch}
   .pt-gst-summary{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+
+/* ── Master 35: supplier purchase workspace ──────────────────────────────── */
+.pt-purchase-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:11px}
+.pt-purchase-grid label{display:grid;gap:4px;font-size:11.5px;font-weight:700;color:#5c6678;min-width:0}
+.pt-purchase-grid input,.pt-purchase-grid select{min-height:40px;padding:8px 10px;border:1.5px solid #c9d5e2;border-radius:9px;background:#fff;font-size:13px;font-weight:500;color:#10243e;min-width:0}
+.pt-purchase-grid input:focus-visible,.pt-purchase-grid select:focus-visible{outline:3px solid #007bff;outline-offset:1px}
+.pt-purchase-grid input[readonly]{background:#f1f4f8;color:#5c6678}
+
+.pt-purchase-line{border:1px solid #e3e9f0;border-radius:13px;padding:14px;margin:0 0 12px;background:#fff}
+.pt-purchase-line.has-problem{border-color:#f3ced5;background:#fffafb}
+.pt-purchase-line-head{display:flex;align-items:center;gap:10px;margin:0 0 11px}
+.pt-purchase-line-head strong{font-size:14px}
+.pt-purchase-line-head button{margin-left:auto;background:#fff;border:1.5px solid #c9d5e2;border-radius:8px;padding:7px 12px;font-size:12px;font-weight:700;cursor:pointer;min-height:36px}
+.pt-purchase-tag{font-size:10.5px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:#15794a;background:#e8f5ee;padding:4px 8px;border-radius:999px}
+
+.pt-purchase-money{display:flex;flex-wrap:wrap;gap:14px;margin:11px 0 0;padding:10px 12px;background:#f8fafc;border-radius:10px;font-size:12px;color:#5c6678}
+.pt-purchase-money b{color:#0d2645;font-size:13px}
+.pt-purchase-money .is-loss b{color:#c01932}
+
+.pt-purchase-issues{margin:11px 0 0;padding:0 0 0 18px;display:grid;gap:5px;font-size:12.5px;color:#8a1024;line-height:1.45}
+.pt-purchase-issues strong{color:#c01932}
+.pt-launch-dialog .pt-purchase-issues{color:#334;max-height:46vh;overflow:auto}
+
+.pt-purchase-add{margin-top:4px;background:#fff;border:1.5px dashed #9fb3c8;border-radius:10px;padding:12px 16px;font-weight:700;color:#10243e;cursor:pointer;min-height:44px;width:100%}
+.pt-purchase-add:hover{background:#f2f6fb;border-color:#10243e}
+
+.pt-purchase-summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:10px}
+.pt-purchase-summary div{padding:11px 13px;border:1px solid #e3e9f0;border-radius:11px;background:#f8fafc;display:grid;gap:3px}
+.pt-purchase-summary small{font-size:10px;letter-spacing:.07em;text-transform:uppercase;color:#5c6678;font-weight:800}
+.pt-purchase-summary strong{font-size:15px;color:#0d2645}
+
+.pt-purchase-actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.pt-purchase-actions button{min-height:44px;padding:11px 18px;border-radius:10px;font-weight:700;font-size:13px;cursor:pointer;border:1.5px solid #c9d5e2;background:#fff;color:#10243e}
+.pt-purchase-actions .pt-purchase-submit{background:#10243e;color:#fff;border-color:#10243e}
+.pt-purchase-actions .pt-purchase-fix{background:#c01932;color:#fff;border-color:#c01932}
+.pt-purchase-note{flex:1 1 280px;margin:0;font-size:12px;color:#5c6678;line-height:1.45}
+
+.pt-purchase-status{font-size:10.5px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;padding:4px 9px;border-radius:999px;display:inline-block}
+.pt-purchase-status.is-draft{background:#eef1f5;color:#5c6678}
+.pt-purchase-status.is-submitted{background:#fff3da;color:#8a5a00}
+.pt-purchase-status.is-approved{background:#e8f5ee;color:#15794a}
+.pt-purchase-status.is-rejected{background:#fdeaee;color:#c01932}
+.pt-purchase-review{display:grid;gap:7px}
+.pt-purchase-review input{min-height:36px;padding:7px 9px;border:1.5px solid #c9d5e2;border-radius:8px;font-size:12px;width:100%}
+.pt-purchase-review button{min-height:38px;padding:8px 13px;border-radius:9px;font-weight:700;font-size:12px;cursor:pointer;border:1.5px solid #c9d5e2;background:#fff;color:#10243e;width:100%}
+.pt-purchase-review .pt-purchase-approve{background:#15794a;color:#fff;border-color:#15794a}
+
+@media(max-width:720px){
+  .pt-purchase-grid{grid-template-columns:1fr 1fr}
+  .pt-purchase-summary{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .pt-purchase-actions button{flex:1 1 100%}
+}
+
+/* ── Master 35: commissioning wizard ─────────────────────────────────────── */
+.pt-commission-steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+.pt-commission-steps>div{display:grid;grid-template-columns:22px 1fr;gap:3px 9px;align-items:start;padding:11px 13px;border:1px solid #e3e9f0;border-radius:11px;background:#f8fafc}
+.pt-commission-steps>div.is-done{background:#f1f9f4;border-color:#cfe8dc}
+.pt-commission-steps span{grid-row:1/3;display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#8d98a6;color:#fff;font-weight:800;font-size:12px}
+.pt-commission-steps .is-done span{background:#15794a}
+.pt-commission-steps strong{font-size:13px;color:#0d2645}
+.pt-commission-steps small{font-size:11.5px;color:#5c6678}
+
+.pt-commission-sheet{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:10px 0}
+.pt-commission-sheet form{display:flex;gap:9px;align-items:center;flex-wrap:wrap}
+.pt-commission-export{min-height:42px;display:inline-flex;align-items:center;padding:10px 16px;border-radius:10px;background:#10243e;color:#fff;font-weight:700;text-decoration:none;font-size:13px}
+.pt-commission-sheet input[type=file]{font-size:12.5px;max-width:260px}
+.pt-commission-sheet button{min-height:42px;padding:10px 16px;border-radius:10px;border:1.5px solid #c9d5e2;background:#fff;color:#10243e;font-weight:700;font-size:13px;cursor:pointer}
+.pt-commission-note{font-size:12px;color:#5c6678;margin:4px 0 0;line-height:1.45}
+
+.pt-commission-controls{display:flex;flex-wrap:wrap;gap:9px;align-items:center;margin:0 0 11px}
+.pt-commission-controls input[type=search]{min-height:40px;padding:8px 11px;border:1.5px solid #c9d5e2;border-radius:9px;min-width:190px;flex:1 1 190px}
+.pt-commission-controls button{min-height:40px;padding:9px 13px;border-radius:9px;border:1.5px solid #c9d5e2;background:#fff;color:#10243e;font-weight:700;font-size:12.5px;cursor:pointer}
+.pt-commission-controls strong{font-size:13px;color:#0d2645}
+
+.pt-commission-groups{max-height:430px;overflow:auto;border:1px solid #e3e9f0;border-radius:11px;padding:10px;background:#fff}
+.pt-commission-groups fieldset{border:0;margin:0 0 14px;padding:0}
+.pt-commission-groups legend{display:flex;align-items:center;gap:8px;font-weight:800;font-size:12.5px;color:#0d2645;padding:0 0 6px;width:100%}
+.pt-commission-groups legend small{font-weight:600;color:#5c6678}
+.pt-commission-groups legend button{margin:0;padding:3px 9px;border-radius:7px;border:1px solid #c9d5e2;background:#fff;font-size:11px;font-weight:700;cursor:pointer;min-height:28px}
+.pt-commission-groups label{display:grid;grid-template-columns:20px 1fr;gap:9px;align-items:start;padding:6px 7px;border-radius:8px;cursor:pointer}
+.pt-commission-groups label:hover{background:#f2f6fb}
+.pt-commission-groups input[type=checkbox]{width:18px;height:18px;margin-top:2px}
+.pt-commission-groups label span{display:grid;gap:1px;min-width:0}
+.pt-commission-groups label strong{font-size:13px;color:#0d2645}
+.pt-commission-groups label small{font-size:11.5px;color:#5c6678;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+.pt-commission-submit{margin-top:12px;min-height:46px;padding:12px 20px;border:0;border-radius:10px;background:#15794a;color:#fff;font-weight:700;font-size:13.5px;cursor:pointer}
+.pt-commission-submit:disabled{background:#c9d5e2;color:#5c6678;cursor:not-allowed}
+
+@media(max-width:720px){
+  .pt-commission-steps{grid-template-columns:1fr}
+  .pt-commission-sheet{flex-direction:column;align-items:stretch}
+}

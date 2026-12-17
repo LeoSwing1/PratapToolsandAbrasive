@@ -1,5 +1,6 @@
 import {readdirSync,readFileSync,writeFileSync} from 'node:fs';
-const dir='supabase/migrations';const names=readdirSync(dir).filter(n=>/^\d{3}_.*\.sql$/.test(n)).sort();if(names.length!==61||names.some((n,i)=>Number(n.slice(0,3))!==i+1))throw Error('Unexpected migration sequence');
+import {MIGRATIONS} from '../src/lib/migration-manifest.ts';
+const dir='supabase/migrations';const names=readdirSync(dir).filter(n=>/^\d{3}_.*\.sql$/.test(n)).sort();if(names.length!==MIGRATIONS.length||names.some((n,i)=>n!==MIGRATIONS[i]))throw Error('Migrations do not match the manifest. Run: node scripts/sync-migration-manifest.mjs');
 const migrations=names.map(n=>({n,sql:readFileSync(dir+'/'+n,'utf8').replace(/^\s*begin;\s*$/im,'').replace(/^\s*commit;\s*$/im,'')}));
 // A fresh install must never modify an existing Pratap Tools installation.
 const tables=migrations.flatMap(m=>Array.from(m.sql.matchAll(/\bcreate table\s+(?:public\.)?([a-z_]+)\s*\(/gi),x=>x[1]));

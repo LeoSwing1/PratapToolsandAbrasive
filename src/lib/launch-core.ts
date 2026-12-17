@@ -1,5 +1,6 @@
 import {prepaidAvailable,selectedPrepaidProvider} from './cashfree-lab-core.ts';
 import {checkoutMode} from './cashfree-checkout-core.ts';
+import {MIGRATION_COUNT} from './migration-manifest.ts';
 
 export type LaunchData={administrators:number;published_products:number;sellable_products:number;products_missing_hsn:number;active_zones:number;cod_zones:number;unmapped_zones:number;checkout_enabled:boolean;prepaid_enabled:boolean;destination_guard:boolean;billing_approved:boolean;automation_enabled:boolean;auto_invoice:boolean;auto_shipment:boolean;package_profiles:number;last_worker_finished:string|null;last_worker_status:string|null;jobs_review:number;owner_alerts_review:number;print_jobs_waiting:number;media_bucket:boolean};
 
@@ -32,7 +33,9 @@ export type LaunchCheck={
  action:string;
 };
 
-const EXPECTED_MIGRATIONS=59;
+/* Read from the generated manifest, never written by hand. This previously said 59 while the
+   project had shipped 060, 061 and 062, so a fully migrated workspace was reported as behind. */
+const EXPECTED_MIGRATIONS=MIGRATION_COUNT;
 
 export function launchChecks(d:LaunchData,env:Record<string,string|undefined>,now=Date.now(),detail:LaunchDetail={}):LaunchCheck[]{
  const present=(...keys:string[])=>keys.every(k=>!!env[k]?.trim());

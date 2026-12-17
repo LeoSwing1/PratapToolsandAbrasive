@@ -21,7 +21,8 @@ const base = {
       id: '9f1c2d3e-4a5b-4c6d-8e7f-0a1b2c3d4e5f',
       customer_name: 'Ramesh Kumar', mobile: '9999900000', email: 'r@example.invalid',
       address: '12 Nehru Road', city: 'Ghaziabad', state: 'Uttar Pradesh', pincode: '201001',
-      total_paise: 1_18_000, tax_paise: 16_800, discount_paise: 5_000, coupon_code: 'TOOLS10',
+      // order.tax_paise is the sum of the item taxes, exactly as the checkout records it.
+      total_paise: 1_18_000, tax_paise: 14_400, discount_paise: 5_000, coupon_code: 'TOOLS10',
       payment_method: 'prepaid', payment_status: 'paid',
       gateway_payment_id: 'cf_pay_123', gst_recipient: null,
     },
@@ -60,8 +61,12 @@ test('an intra-state supply splits into CGST and SGST that re-add to the snapsho
   assert.equal(doc.intraState, true);
   assert.equal(doc.totals.igstPaise, 0);
   assert.equal(doc.totals.cgstPaise + doc.totals.sgstPaise, doc.totals.taxPaise);
-  assert.equal(doc.totals.taxPaise, 16_800 + 2_400);
-  assert.equal(doc.totals.taxablePaise, 1_18_000 - 19_200);
+  assert.equal(doc.totals.taxPaise, 14_400 + 2_400);
+  assert.equal(doc.totals.taxablePaise, 1_18_000 - 16_800);
+  // The summary is the sum of the printed lines, never a second split of the aggregate.
+  const summed = doc.rows.reduce((s, r) => ({c: s.c + r.cgstPaise, g: s.g + r.sgstPaise}), {c: 0, g: 0});
+  assert.equal(summed.c, doc.totals.cgstPaise);
+  assert.equal(summed.g, doc.totals.sgstPaise);
   assert.equal(doc.totals.grandTotalPaise, 1_18_000);
 });
 

@@ -69,14 +69,16 @@ test('Cashfree sandbox is never reported as production authorization', () => {
   assert.match(off.detail, /disabled/);
 });
 
-test('the migration row compares the database against what the code expects', () => {
-  const behind = launchChecks(blank, {}, Date.now(), {schema_version: 58}).find(c => c.name === 'Database migrations');
+test('the migration row compares the database against the manifest, not a written-in number', async () => {
+  const {MIGRATION_COUNT} = await import('../src/lib/migration-manifest.ts');
+  const row = v => launchChecks(blank, {}, Date.now(), {schema_version: v}).find(c => c.name === 'Database migrations');
+
+  const behind = row(MIGRATION_COUNT - 1);
   assert.equal(behind.ok, false);
   assert.match(behind.blocker, /db:migrate/);
-  assert.match(behind.detail, /58 of 59/);
+  assert.match(behind.detail, new RegExp(`${MIGRATION_COUNT - 1} of ${MIGRATION_COUNT}`));
 
-  const current = launchChecks(blank, {}, Date.now(), {schema_version: 59}).find(c => c.name === 'Database migrations');
-  assert.equal(current.ok, true);
+  assert.equal(row(MIGRATION_COUNT).ok, true, 'a fully migrated database must not read as behind');
 });
 
 test('rows needing migration 059 report unavailable instead of claiming readiness', () => {
