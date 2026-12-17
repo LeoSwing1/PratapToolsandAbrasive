@@ -1,6 +1,6 @@
 export type Brand={id:string;name:string;slug:string;logo_url:string;active:boolean;display_order:number};
 export type Category={id:string;name:string;slug:string;parent_id:string|null;active:boolean;display_order:number};
-export type Taxonomy={brands:Brand[];categories:Category[]};
+export type Taxonomy={unavailable?:boolean;brands:Brand[];categories:Category[]};
 export const emptyTaxonomy:Taxonomy={brands:[],categories:[]};
 export function visibleTaxonomy(brands:Brand[],categories:Category[]):Taxonomy{const roots=new Set(categories.filter(c=>c.active&&!c.parent_id).map(c=>c.id));return {brands:brands.filter(b=>b.active),categories:categories.filter(c=>c.active&&(!c.parent_id||roots.has(c.parent_id)))};}
 export function categoryIds(t:Taxonomy,slug:string){const c=t.categories.find(c=>c.slug===slug);return c?[c.id,...t.categories.filter(x=>x.parent_id===c.id).map(x=>x.id)]:[];}

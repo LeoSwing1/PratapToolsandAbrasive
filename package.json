@@ -1,6 +1,6 @@
 {
   "name": "pratap-tools",
-  "version": "1.0.0-master.29",
+  "version": "1.0.0-master.30",
   "private": true,
   "scripts": {
     "dev": "next dev",
@@ -38,7 +38,9 @@
     "verify:mobile": "node scripts/verify-mobile.mjs",
     "admin:verify": "node --env-file=.env.local scripts/verify-owner.mjs",
     "verify:auth": "node --experimental-strip-types --test tests/master18-auth.test.mjs",
-    "catalogue:photo-audit": "node --experimental-strip-types scripts/audit-photo-candidates.mjs"
+    "catalogue:photo-audit": "node --experimental-strip-types scripts/audit-photo-candidates.mjs",
+    "pretypecheck": "npm run clean:obsolete",
+    "pretest": "npm run clean:obsolete"
   },
   "dependencies": {
     "next": "^16.0.0",

@@ -1,3 +1,16 @@
+# Pratap Tools — commerce platform
+
+**Start here:** [`docs/master31/UPGRADE.md`](docs/master31/UPGRADE.md) (what changed + Windows CMD
+upgrade), [`docs/master31/VERIFICATION.md`](docs/master31/VERIFICATION.md) (what was tested, what
+was not, and the genuine launch blockers), [`INTEGRATIONS.md`](INTEGRATIONS.md) (every provider and
+its real configuration state).
+
+**Master 31** — hover mega menus, cinematic welcome screen, branded route loading, offers filter
+fix, outage-vs-empty states, upgraded photograph intake. 354/354 tests, clean build, no new
+migration (058 remains current).
+
+---
+
 # Latest cumulative update — 1.0.0-master.15
 
 See `docs/final-readiness/IMPLEMENTATION_REPORT.md`, `DEPLOYMENT.md`, and actual verification logs for the 11 December 2026 update. Only migration 048 is new. Full dependency-backed verification remains blocked in the preparation environment; use the existing Windows commands with preserved local configuration.
@@ -173,3 +186,6 @@ See `docs/master27/RELEASE.md`. Migration 055 is incremental. The combined Opera
 
 ## Master 29
 See [release and installation notes](docs/master29/RELEASE.md). Existing installations must use the incremental migrator, not FRESH_INSTALL.sql.
+
+## Master 30: guided catalogue validation
+See [upgrade instructions](docs/master30/UPGRADE.md) and [verification](docs/master30/VERIFICATION.md). No new migration.

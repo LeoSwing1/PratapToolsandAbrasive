@@ -65,3 +65,6 @@ See `docs/merchandising-phase/` for actual command transcripts. 270/270 offline 
 
 ## Mobile overhaul
 273 regression tests passed; 20 isolated Chromium source layout checks at all ten requested widths. Full build, live interactions and authenticated mobile audit remain unverified. See `docs/mobile-overhaul/TESTING.md`.
+
+## Master 30 (guided admin errors)
+330/330 regression tests, 6/6 isolated Chromium interaction checks, standalone TypeScript and production build passed. All 58 migration files and fresh install SQL unchanged. See docs/master30/VERIFICATION.md for scope and limits.
