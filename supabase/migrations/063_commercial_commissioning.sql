@@ -12,15 +12,15 @@ begin;
 -- and received stock, and only when the owner publishes it.
 
 -- Where a product came from, so commissioning is traceable and repeatable.
-alter table public.products add column commissioned_from text;
+alter table public.products add column if not exists commissioned_from text;
 comment on column public.products.commissioned_from is
  'candidate_key of the catalogue reference this draft was commissioned from, when applicable.';
-create index products_commissioned_idx on public.products(commissioned_from)
+create index if not exists products_commissioned_idx on public.products(commissioned_from)
  where commissioned_from is not null;
 
 -- Create drafts from reviewed references. Existing SKUs are skipped, never overwritten, so the
 -- action is safe to repeat and cannot damage a product the owner has already configured.
-create function public.commission_catalogue_references(who uuid, keys text[])
+create or replace function public.commission_catalogue_references(who uuid, keys text[])
  returns jsonb language plpgsql set search_path = public as $$
 declare created int := 0; skipped int := 0; r record;
 begin
@@ -57,7 +57,7 @@ end $$;
 -- Apply commercial detail to drafts in bulk, from the workspace or an imported spreadsheet.
 -- Only the keys actually supplied are written: a blank cell leaves the stored value alone rather
 -- than clearing it, so a partially filled sheet cannot wipe work already done.
-create function public.bulk_update_product_commercials(who uuid, rows jsonb)
+create or replace function public.bulk_update_product_commercials(who uuid, rows jsonb)
  returns jsonb language plpgsql set search_path = public as $$
 -- target_sku, not sku: a variable named after the column makes the lookup ambiguous.
 declare updated int := 0; missing int := 0; row jsonb; target uuid; target_sku text;
@@ -92,7 +92,7 @@ end $$;
 
 -- Publish drafts the owner has approved. A product is refused unless it is genuinely sellable:
 -- a price, a valid HSN code, a GST rate and stock on hand. Nothing is published on its behalf.
-create function public.publish_commissioned_products(who uuid, skus text[])
+create or replace function public.publish_commissioned_products(who uuid, skus text[])
  returns jsonb language plpgsql set search_path = public as $$
 declare published int := 0; blocked jsonb := '[]'::jsonb; p products%rowtype; reasons text[];
 begin
@@ -120,7 +120,7 @@ begin
 end $$;
 
 -- One read for the commissioning dashboard.
-create function public.commissioning_status() returns jsonb language sql stable
+create or replace function public.commissioning_status() returns jsonb language sql stable
  set search_path = public as $$
  select jsonb_build_object(
   'references_total',   (select count(*) from catalogue_references),

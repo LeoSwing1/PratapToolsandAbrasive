@@ -2,7 +2,7 @@
 -- Run once. No business data, products, admin accounts, approved prices or credentials are invented.
 begin;
 set local search_path=public;
-do $$ declare t text; begin foreach t in array array['admins','products','orders','order_items','jobs','delivery_zones','carts','order_documents','payment_events','commerce_settings','shipments','shipment_packages','billing_settings','invoice_counters','invoices','print_jobs','payment_reviews','operation_signals','storefront_content','stock_adjustments','product_reviews','automation_settings','fulfillment_approvals','automation_runs','automation_audit','billing_destinations','owner_alerts','payment_reconciliation','finance_entries','return_requests','refund_jobs','commerce_audit','shipment_status_events','operations_lane','fulfillment_rules','fulfillment_checks','catalogue_signals','customer_carts','customer_sync_signals','storefront_campaigns','category_artwork','customer_wishlist','customer_addresses','business_pages','newsletter_subscriptions','customer_content_audit','coupons','bank_statement_lines','staff_access','cart_reminder_preferences','cart_reminder_jobs','owner_whatsapp_jobs','reverse_shipments','owner_daily_reports','customer_whatsapp_preferences','customer_whatsapp_jobs','mixed_package_profiles','bank_settlement_batches','bank_settlement_allocations','credit_notes','credit_note_counters','staff_stock_requests','training_runs','training_events','shop_brands','shop_categories','catalogue_reviews','product_costs','pricing_audit','print_devices','inventory_hourly_reports','courier_preference','stock_receipts','stock_receipt_costs','stock_thresholds','offline_prices','merchant_profile','merchant_provider_review','merchant_review_audit','inventory_lots','inventory_lot_movements','print_policy','printer_profiles','print_submission_attempts','print_health_reports','marketplace_settings','marketplace_revisions','shop_combos','campaign_revisions','product_relationships','auth_recovery_limits','auth_security_events','employee_invitations','guest_cart_merges','catalogue_references','cashfree_sandbox_runs','shiprocket_cod_remittance_evidence','guest_tracking_limits','suppliers','supplier_purchases','supplier_purchase_lines','invoice_deliveries'] loop if to_regclass('public.'||t) is not null then raise exception 'Pratap Tools table already exists: %. Use incremental migrations instead.',t; end if; end loop; end $$;
+do $$ declare t text; begin foreach t in array array['admins','products','orders','order_items','jobs','delivery_zones','carts','order_documents','payment_events','commerce_settings','shipments','shipment_packages','billing_settings','invoice_counters','invoices','print_jobs','payment_reviews','operation_signals','storefront_content','stock_adjustments','product_reviews','automation_settings','fulfillment_approvals','automation_runs','automation_audit','billing_destinations','owner_alerts','payment_reconciliation','finance_entries','return_requests','refund_jobs','commerce_audit','shipment_status_events','operations_lane','fulfillment_rules','fulfillment_checks','catalogue_signals','customer_carts','customer_sync_signals','storefront_campaigns','category_artwork','customer_wishlist','customer_addresses','business_pages','newsletter_subscriptions','customer_content_audit','coupons','bank_statement_lines','staff_access','cart_reminder_preferences','cart_reminder_jobs','owner_whatsapp_jobs','reverse_shipments','owner_daily_reports','customer_whatsapp_preferences','customer_whatsapp_jobs','mixed_package_profiles','bank_settlement_batches','bank_settlement_allocations','credit_notes','credit_note_counters','staff_stock_requests','training_runs','training_events','shop_brands','shop_categories','catalogue_reviews','product_costs','pricing_audit','print_devices','inventory_hourly_reports','courier_preference','stock_receipts','stock_receipt_costs','stock_thresholds','offline_prices','merchant_profile','merchant_provider_review','merchant_review_audit','inventory_lots','inventory_lot_movements','print_policy','printer_profiles','print_submission_attempts','print_health_reports','marketplace_settings','marketplace_revisions','shop_combos','campaign_revisions','product_relationships','auth_recovery_limits','auth_security_events','employee_invitations','guest_cart_merges','catalogue_references','cashfree_sandbox_runs','shiprocket_cod_remittance_evidence','guest_tracking_limits','suppliers','supplier_purchases','supplier_purchase_lines'] loop if to_regclass('public.'||t) is not null then raise exception 'Pratap Tools table already exists: %. Use incremental migrations instead.',t; end if; end loop; end $$;
 
 -- ===== 001_foundation.sql =====
 create table public.admins(user_id uuid primary key references auth.users(id) on delete cascade);
@@ -3397,15 +3397,15 @@ grant execute on function public.upsert_supplier(uuid,jsonb), public.save_suppli
 -- and received stock, and only when the owner publishes it.
 
 -- Where a product came from, so commissioning is traceable and repeatable.
-alter table public.products add column commissioned_from text;
+alter table public.products add column if not exists commissioned_from text;
 comment on column public.products.commissioned_from is
  'candidate_key of the catalogue reference this draft was commissioned from, when applicable.';
-create index products_commissioned_idx on public.products(commissioned_from)
+create index if not exists products_commissioned_idx on public.products(commissioned_from)
  where commissioned_from is not null;
 
 -- Create drafts from reviewed references. Existing SKUs are skipped, never overwritten, so the
 -- action is safe to repeat and cannot damage a product the owner has already configured.
-create function public.commission_catalogue_references(who uuid, keys text[])
+create or replace function public.commission_catalogue_references(who uuid, keys text[])
  returns jsonb language plpgsql set search_path = public as $$
 declare created int := 0; skipped int := 0; r record;
 begin
@@ -3442,7 +3442,7 @@ end $$;
 -- Apply commercial detail to drafts in bulk, from the workspace or an imported spreadsheet.
 -- Only the keys actually supplied are written: a blank cell leaves the stored value alone rather
 -- than clearing it, so a partially filled sheet cannot wipe work already done.
-create function public.bulk_update_product_commercials(who uuid, rows jsonb)
+create or replace function public.bulk_update_product_commercials(who uuid, rows jsonb)
  returns jsonb language plpgsql set search_path = public as $$
 -- target_sku, not sku: a variable named after the column makes the lookup ambiguous.
 declare updated int := 0; missing int := 0; row jsonb; target uuid; target_sku text;
@@ -3477,7 +3477,7 @@ end $$;
 
 -- Publish drafts the owner has approved. A product is refused unless it is genuinely sellable:
 -- a price, a valid HSN code, a GST rate and stock on hand. Nothing is published on its behalf.
-create function public.publish_commissioned_products(who uuid, skus text[])
+create or replace function public.publish_commissioned_products(who uuid, skus text[])
  returns jsonb language plpgsql set search_path = public as $$
 declare published int := 0; blocked jsonb := '[]'::jsonb; p products%rowtype; reasons text[];
 begin
@@ -3505,7 +3505,7 @@ begin
 end $$;
 
 -- One read for the commissioning dashboard.
-create function public.commissioning_status() returns jsonb language sql stable
+create or replace function public.commissioning_status() returns jsonb language sql stable
  set search_path = public as $$
  select jsonb_build_object(
   'references_total',   (select count(*) from catalogue_references),
@@ -3549,20 +3549,20 @@ grant execute on function public.commission_catalogue_references(uuid,text[]),
 
 -- ── 1. Per-lot HSN ──────────────────────────────────────────────────────────
 alter table public.products
- add column hsn_needs_confirmation boolean not null default false,
- add column hsn_confirmed_at timestamptz,
- add column last_sold_out_at timestamptz;
+ add column if not exists hsn_needs_confirmation boolean not null default false,
+ add column if not exists hsn_confirmed_at timestamptz,
+ add column if not exists last_sold_out_at timestamptz;
 
 comment on column public.products.hsn_needs_confirmation is
  'Set when the product sells out. The next lot must confirm its own HSN before it is received.';
 
-create index products_hsn_confirmation_idx on public.products(hsn_needs_confirmation)
+create index if not exists products_hsn_confirmation_idx on public.products(hsn_needs_confirmation)
  where hsn_needs_confirmation;
 
 /* Stock reaching zero ends a lot. The next lot is a new classification decision, so the flag is
    raised here rather than in application code: every path that moves stock goes through this
    table, so none of them can forget. */
-create function public.flag_hsn_on_stock_out() returns trigger language plpgsql
+create or replace function public.flag_hsn_on_stock_out() returns trigger language plpgsql
  set search_path = public as $$
 begin
  if coalesce(old.stock, 0) > 0 and coalesce(new.stock, 0) <= 0 then
@@ -3572,12 +3572,13 @@ begin
  return new;
 end $$;
 
+drop trigger if exists products_hsn_on_stock_out on public.products;
 create trigger products_hsn_on_stock_out before update of stock on public.products
  for each row execute function public.flag_hsn_on_stock_out();
 
 /* Confirming the HSN for an incoming lot. Supplying the same code as last time is a legitimate
    answer — the point is that someone decided, not that the value changed. */
-create function public.confirm_lot_hsn(who uuid, target uuid, code text, rate_bps integer)
+create or replace function public.confirm_lot_hsn(who uuid, target uuid, code text, rate_bps integer)
  returns void language plpgsql set search_path = public as $$
 begin
  if not exists (select 1 from admins where user_id = who) then raise exception 'Forbidden'; end if;
@@ -3594,7 +3595,7 @@ begin
 end $$;
 
 -- ── 2. Invoice delivery and download ────────────────────────────────────────
-create table public.invoice_deliveries (
+create table if not exists public.invoice_deliveries (
  order_id uuid primary key references public.orders(id) on delete cascade,
  emailed_at timestamptz,
  email_to text,
@@ -3616,7 +3617,7 @@ grant select, insert, update on public.invoice_deliveries to service_role;
 /* Called when the customer actually fetches the PDF. Counting downloads separately from sends is
    the point: an email that was delivered but never opened is not the same as a collected
    invoice. */
-create function public.record_invoice_download(oid uuid) returns void
+create or replace function public.record_invoice_download(oid uuid) returns void
  language plpgsql set search_path = public as $$
 begin
  insert into invoice_deliveries(order_id, first_downloaded_at, last_downloaded_at, download_count)
@@ -3628,7 +3629,7 @@ begin
   updated_at = now();
 end $$;
 
-create function public.record_invoice_email(oid uuid, recipient text, failure text default null)
+create or replace function public.record_invoice_email(oid uuid, recipient text, failure text default null)
  returns void language plpgsql set search_path = public as $$
 begin
  insert into invoice_deliveries(order_id, emailed_at, email_to, email_attempts, last_email_error)

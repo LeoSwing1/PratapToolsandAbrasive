@@ -1,5 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {createRequire} from 'node:module';
+const require=createRequire(import.meta.url);
 import {readFileSync} from 'node:fs';
 import {categoryIconKey, categoryTint} from '../src/lib/category-icon-core.ts';
 
@@ -11,23 +13,25 @@ const sql = read('supabase/migrations/064_lot_hsn_and_invoice_delivery.sql');
    clear it; confirming does; a malformed HSN is refused. These assertions pin the shape. */
 
 test('HSN belongs to a lot: selling out forces the next lot to be classified again', () => {
-  assert.match(sql, /add column hsn_needs_confirmation boolean not null default false/);
-  assert.match(sql, /create function public\.flag_hsn_on_stock_out\(\)/);
+  // Guarded with "if not exists" since Master 39, so the migration can be re-run after a
+  // partial failure. The column and its default are what matter, not the literal spelling.
+  assert.match(sql, /add column if not exists hsn_needs_confirmation boolean not null default false/);
+  assert.match(sql, /create (?:or replace )?function public\.flag_hsn_on_stock_out\(\)/);
   assert.match(sql, /create trigger products_hsn_on_stock_out before update of stock on public\.products/);
   // The flag is raised on the transition to zero, not on every write.
   assert.match(sql, /coalesce\(old\.stock, 0\) > 0 and coalesce\(new\.stock, 0\) <= 0/);
   // Nothing clears it except an explicit confirmation.
   assert.match(sql, /hsn_needs_confirmation = false, hsn_confirmed_at = now\(\)/);
-  assert.match(sql, /create function public\.confirm_lot_hsn/);
+  assert.match(sql, /create (?:or replace )?function public\.confirm_lot_hsn/);
   assert.match(sql, /An HSN code is 4 to 8 digits/);
 });
 
 test('sending an invoice and collecting one are recorded separately', () => {
-  assert.match(sql, /create table public\.invoice_deliveries/);
+  assert.match(sql, /create table if not exists public\.invoice_deliveries/);
   for (const column of ['emailed_at', 'email_attempts', 'first_downloaded_at', 'last_downloaded_at', 'download_count'])
     assert.ok(sql.includes(column), `${column} must be recorded`);
-  assert.match(sql, /create function public\.record_invoice_download/);
-  assert.match(sql, /create function public\.record_invoice_email/);
+  assert.match(sql, /create (?:or replace )?function public\.record_invoice_download/);
+  assert.match(sql, /create (?:or replace )?function public\.record_invoice_email/);
   // A repeat download extends the count without losing the first collection time.
   assert.match(sql, /first_downloaded_at = coalesce\(invoice_deliveries\.first_downloaded_at, now\(\)\)/);
   assert.match(sql, /download_count = invoice_deliveries\.download_count \+ 1/);
@@ -77,4 +81,27 @@ test('the storefront no longer falls back to one gear for every tile', () => {
   // Model cards show the tool type rather than one cube for all 169.
   for (const file of ['src/app/reference-preview.tsx', 'src/app/reference-catalogue/page.tsx'])
     assert.match(read(file), /<CategoryIcon name=/, `${file} must show a tool icon`);
+});
+
+test('migrations 063 and 064 can be re-run after a partial failure', () => {
+ /* A real deploy stopped at 063 with Postgres 42701 (duplicate_column), because the column it
+    added already existed. Everything these two migrations create is now guarded, so a second
+    run after any partial failure is safe. Migrations 001 to 062 are deliberately NOT changed:
+    their checksums are recorded on live databases, and editing one would block every later run. */
+ const fs=require('node:fs');
+ for(const name of ['063_commercial_commissioning','064_lot_hsn_and_invoice_delivery']){
+  const sql=fs.readFileSync('supabase/migrations/'+name+'.sql','utf8');
+  for(const [i,line] of sql.split('\n').entries()){
+   const t=line.trim();
+   if(!/^(create|alter)\b/i.test(t))continue;
+   if(/if not exists|if exists|or replace|enable row level security/i.test(t))continue;
+   if(/^alter table [a-z_.]+$/i.test(t))continue;              // column guards are on the lines below
+   if(/^create trigger/i.test(t)){
+    assert.match(sql.split('\n')[i-1]??'',/drop trigger if exists/i,
+     name+' line '+(i+1)+': a trigger needs a preceding "drop trigger if exists"');
+    continue;
+   }
+   assert.fail(name+' line '+(i+1)+' is not re-runnable: '+t.slice(0,90));
+  }
+ }
 });

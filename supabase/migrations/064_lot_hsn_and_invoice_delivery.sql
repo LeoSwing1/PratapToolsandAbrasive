@@ -13,20 +13,20 @@ begin;
 
 -- ── 1. Per-lot HSN ──────────────────────────────────────────────────────────
 alter table public.products
- add column hsn_needs_confirmation boolean not null default false,
- add column hsn_confirmed_at timestamptz,
- add column last_sold_out_at timestamptz;
+ add column if not exists hsn_needs_confirmation boolean not null default false,
+ add column if not exists hsn_confirmed_at timestamptz,
+ add column if not exists last_sold_out_at timestamptz;
 
 comment on column public.products.hsn_needs_confirmation is
  'Set when the product sells out. The next lot must confirm its own HSN before it is received.';
 
-create index products_hsn_confirmation_idx on public.products(hsn_needs_confirmation)
+create index if not exists products_hsn_confirmation_idx on public.products(hsn_needs_confirmation)
  where hsn_needs_confirmation;
 
 /* Stock reaching zero ends a lot. The next lot is a new classification decision, so the flag is
    raised here rather than in application code: every path that moves stock goes through this
    table, so none of them can forget. */
-create function public.flag_hsn_on_stock_out() returns trigger language plpgsql
+create or replace function public.flag_hsn_on_stock_out() returns trigger language plpgsql
  set search_path = public as $$
 begin
  if coalesce(old.stock, 0) > 0 and coalesce(new.stock, 0) <= 0 then
@@ -36,12 +36,13 @@ begin
  return new;
 end $$;
 
+drop trigger if exists products_hsn_on_stock_out on public.products;
 create trigger products_hsn_on_stock_out before update of stock on public.products
  for each row execute function public.flag_hsn_on_stock_out();
 
 /* Confirming the HSN for an incoming lot. Supplying the same code as last time is a legitimate
    answer — the point is that someone decided, not that the value changed. */
-create function public.confirm_lot_hsn(who uuid, target uuid, code text, rate_bps integer)
+create or replace function public.confirm_lot_hsn(who uuid, target uuid, code text, rate_bps integer)
  returns void language plpgsql set search_path = public as $$
 begin
  if not exists (select 1 from admins where user_id = who) then raise exception 'Forbidden'; end if;
@@ -58,7 +59,7 @@ begin
 end $$;
 
 -- ── 2. Invoice delivery and download ────────────────────────────────────────
-create table public.invoice_deliveries (
+create table if not exists public.invoice_deliveries (
  order_id uuid primary key references public.orders(id) on delete cascade,
  emailed_at timestamptz,
  email_to text,
@@ -80,7 +81,7 @@ grant select, insert, update on public.invoice_deliveries to service_role;
 /* Called when the customer actually fetches the PDF. Counting downloads separately from sends is
    the point: an email that was delivered but never opened is not the same as a collected
    invoice. */
-create function public.record_invoice_download(oid uuid) returns void
+create or replace function public.record_invoice_download(oid uuid) returns void
  language plpgsql set search_path = public as $$
 begin
  insert into invoice_deliveries(order_id, first_downloaded_at, last_downloaded_at, download_count)
@@ -92,7 +93,7 @@ begin
   updated_at = now();
 end $$;
 
-create function public.record_invoice_email(oid uuid, recipient text, failure text default null)
+create or replace function public.record_invoice_email(oid uuid, recipient text, failure text default null)
  returns void language plpgsql set search_path = public as $$
 begin
  insert into invoice_deliveries(order_id, emailed_at, email_to, email_attempts, last_email_error)

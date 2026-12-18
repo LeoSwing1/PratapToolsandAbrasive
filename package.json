@@ -1,6 +1,6 @@
 {
   "name": "pratap-tools",
-  "version": "1.0.0-master.38",
+  "version": "1.0.0-master.39",
   "private": true,
   "scripts": {
     "dev": "next dev",
@@ -18,7 +18,7 @@
     "seed": "node --experimental-strip-types scripts/commission.mjs --seed-only",
     "db:migrate": "node --experimental-strip-types scripts/commission.mjs --migrate-only",
     "commerce:activate": "node --env-file=.env.local --experimental-strip-types scripts/activate-commerce.mjs",
-    "clean:obsolete": "node scripts/clean-obsolete.mjs",
+    "clean:obsolete": "node scripts/clean-obsolete.mjs && (node scripts/check-orphans.mjs || true)",
     "predev": "npm run clean:obsolete",
     "prebuild": "npm run clean:obsolete",
     "prestart": "npm run clean:obsolete",
@@ -40,7 +40,8 @@
     "verify:auth": "node --experimental-strip-types --test tests/master18-auth.test.mjs",
     "catalogue:photo-audit": "node --experimental-strip-types scripts/audit-photo-candidates.mjs",
     "pretypecheck": "npm run clean:obsolete",
-    "pretest": "npm run clean:obsolete"
+    "pretest": "npm run clean:obsolete",
+    "check:orphans": "node scripts/check-orphans.mjs"
   },
   "dependencies": {
     "next": "^16.0.0",
