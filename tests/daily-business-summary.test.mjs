@@ -84,9 +84,32 @@ test('migration 066 fires in the evening and describes the same day', () => {
  assert.match(sql,/create or replace function public\.claim_owner_daily_report/,'must be re-runnable');
 });
 
-test('the worker is actually scheduled', () => {
+test('the Vercel cron stays within the Hobby plan: one job, once a day', () => {
+ // A step schedule in the minute field failed the deploy outright: "Hobby accounts are limited
+ // to daily cron jobs." The minute and hour must be fixed numbers, and there must be one entry.
  const v=JSON.parse(readFileSync('vercel.json','utf8'));
- const cron=v.crons.find(c=>c.path==='/api/operations/run');
- assert.ok(cron,'nothing scheduled the automation worker, which is why the heartbeat went stale');
- assert.match(cron.schedule,/^\*\/\d+ \* \* \* \*$/,'the worker must run through the day, not once');
+ assert.equal(v.crons.length,1,'Hobby allows one cron job');
+ const [minute,hour,dom,month,dow]=v.crons[0].schedule.split(' ');
+ assert.match(minute,/^\d{1,2}$/,'a step or wildcard minute runs more than once a day');
+ assert.match(hour,/^\d{1,2}$/,'a step or wildcard hour runs more than once a day');
+ assert.deepEqual([dom,month,dow],['*','*','*'],'it must run every day');
+ assert.equal(v.crons[0].path,'/api/operations/run');
+});
+
+test('the one daily run lands at 20:00 IST, which is when the report is due', () => {
+ const [minute,hour]=JSON.parse(readFileSync('vercel.json','utf8')).crons[0].schedule.split(' ');
+ // Vercel schedules in UTC; IST is UTC+5:30.
+ const ist=(Number(hour)*60+Number(minute)+330)%1440;
+ assert.equal(ist,20*60,'the daily cron must fire at 20:00 IST');
+});
+
+test('the frequent worker runs from GitHub, since Hobby cannot', () => {
+ const wf=readFileSync('.github/workflows/automation-worker.yml','utf8');
+ assert.match(wf,/cron: '\*\/(5|10|15) \* \* \* \*'/,'the worker must run through the day');
+ assert.match(wf,/workflow_dispatch/,'it must be runnable by hand');
+ assert.match(wf,/Authorization: Bearer \$\{CRON_SECRET\}/,'the secret goes in a header');
+ assert.match(wf,/--fail-with-body/,'a 401 or 503 must fail the run, not pass silently');
+ assert.match(wf,/concurrency:/,'overlapping runs must not stack up');
+ assert.ok(!/\$\{\{ *secrets\.CRON_SECRET *\}\}[^\n]*curl/.test(wf),
+  'the secret must never be interpolated onto the curl command line');
 });

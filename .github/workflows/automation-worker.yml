@@ -1,0 +1,52 @@
+# Runs the automation worker every ten minutes.
+#
+# Vercel's Hobby plan allows one cron job per day, which is enough for the 20:00 IST business
+# summary but not for commerce: an order confirmation email, a shipping label or a tracking
+# update would wait up to twenty-four hours. vercel.json therefore keeps the one daily run as a
+# guaranteed backstop, and this workflow does the frequent work from GitHub's scheduler, which is
+# free on this plan.
+#
+# Setup, once, in Settings -> Secrets and variables -> Actions:
+#   CRON_SECRET     the same value as the CRON_SECRET environment variable in Vercel
+#   DEPLOYMENT_URL  https://pratap-toolsand-abrasive.vercel.app   (no trailing slash)
+#
+# GitHub's schedule is best effort and can be late under load, which is fine here: the worker is
+# idempotent, every job it claims is locked, and the daily report gates itself to the evening, so
+# a late run does the same work and a duplicate run does nothing.
+
+name: Automation worker
+
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: automation-worker
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Trigger the worker
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          DEPLOYMENT_URL: ${{ secrets.DEPLOYMENT_URL }}
+        run: |
+          set -euo pipefail
+          if [ -z "${CRON_SECRET:-}" ] || [ -z "${DEPLOYMENT_URL:-}" ]; then
+            echo "CRON_SECRET and DEPLOYMENT_URL must be set as repository secrets."
+            exit 1
+          fi
+          # --fail-with-body so a 401 or 503 fails the run visibly rather than passing silently.
+          # The secret goes in a header, never on the command line or in the URL.
+          code=$(curl --silent --show-error --fail-with-body \
+                      --max-time 90 --retry 2 --retry-delay 10 \
+                      --output response.json --write-out '%{http_code}' \
+                      --header "Authorization: Bearer ${CRON_SECRET}" \
+                      "${DEPLOYMENT_URL}/api/operations/run")
+          echo "HTTP ${code}"
+          # The response lists which lanes ran. It carries no customer data.
+          head -c 2000 response.json || true
