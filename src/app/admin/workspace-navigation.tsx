@@ -2,12 +2,11 @@
 import {usePathname} from 'next/navigation';
 import Link from 'next/link';
 import {useEffect,useState,type ReactNode} from 'react';
-import {ADMIN_SECTIONS,ADMIN_OVERVIEW,locate} from '../../lib/admin-sections-core';
+import {ADMIN_SECTIONS,locate} from '../../lib/admin-sections-core';
 
-/* Twelve sections in the sidebar instead of fifty-four links. The pages that used to sit in one
-   long list are now tabs inside the section that owns them, so the owner reads twelve headings to
-   find a screen rather than scanning everything the workspace can do. Every route is unchanged —
-   this is navigation only, and src/lib/admin-sections-core.ts holds the mapping with tests. */
+/* Six sections. Dashboard, Products, Brands & categories, Orders, Reports, Settings — and
+   nothing else in the sidebar. The screens of whichever section you are in appear as a tab row
+   beside the content. src/lib/admin-sections-core.ts holds the mapping, with tests. */
 
 export default function WorkspaceNavigation({children}:{children:ReactNode}){
  const path=usePathname();
@@ -28,7 +27,6 @@ export default function WorkspaceNavigation({children}:{children:ReactNode}){
   <p className="admin-nav-current">{section&&tab&&section.name!==tab.name?section.name+' · '+tab.name:heading}</p>
   <div id="admin-nav-links" className={expanded?'admin-nav-links expanded':'admin-nav-links'}>
    <nav aria-label="Admin sections" className="admin-nav-sections">
-    <Link href={ADMIN_OVERVIEW.href} aria-current={path===ADMIN_OVERVIEW.href?'page':undefined}>{ADMIN_OVERVIEW.name}</Link>
     {ADMIN_SECTIONS.map(s=>
      <Link href={s.href} key={s.href} aria-current={section?.name===s.name?'page':undefined}>{s.name}</Link>)}
    </nav>

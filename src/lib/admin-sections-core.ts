@@ -1,10 +1,14 @@
-/* The admin workspace grew to 65 pages and a sidebar of 54 links. Every link was markup on every
-   admin page load, and the owner had to read the whole list to find one screen.
+/* The admin has six sections. That is the whole navigation.
 
-   This collapses it to twelve sections. Nothing is deleted and no route changes: each section
-   names one landing page plus the related pages, which are shown as tabs once you are inside that
-   section. So the sidebar renders twelve links instead of fifty-four, and a page that used to be
-   buried in a long list is now one of a handful of tabs under a heading that says what it is for.
+   The workspace had grown to 65 pages and a sidebar of 54 links, built around operations a
+   traditional tools shop does not run: lot-level costing, supplier procurement approval chains,
+   a separate printing panel, a separate automation dashboard, training modules and two
+   merchandising studios. The owner has to add products, take orders, pack them, print a label,
+   issue a GST invoice and read a daily summary. Six sections cover that.
+
+   What the owner sees is six entries. Inside a section, the screens that belong to it appear as
+   a tab row. Routes are unchanged: this is navigation, and a page that is no longer listed is
+   still reachable by URL rather than deleted, so nothing that holds business records is lost.
 
    Pure data and one lookup, so the mapping is unit-tested rather than eyeballed. */
 
@@ -13,91 +17,71 @@ export type AdminSection={name:string;href:string;tabs:AdminTab[]};
 
 const tab=(name:string,href:string):AdminTab=>({name,href});
 
-export const ADMIN_OVERVIEW:AdminTab=tab('Overview','/admin');
-
 export const ADMIN_SECTIONS:AdminSection[]=[
+ /* A. Dashboard — today's trading, what needs attention, recent orders. */
+ {name:'Dashboard',href:'/admin',tabs:[tab('Dashboard','/admin')]},
+
+ /* B. Products — one catalogue. Prices and stock live here, not in a separate inventory
+    department, because to the owner they are columns of the same product. */
+ {name:'Products',href:'/admin/catalogue',tabs:[
+  tab('All products','/admin/catalogue'),
+  tab('Prices','/admin/pricing'),
+  tab('Stock','/admin/inventory'),
+  tab('Import / export','/admin/catalogue/import')]},
+
+ /* C. Brands & categories. */
+ {name:'Brands & categories',href:'/admin/taxonomy',tabs:[
+  tab('Brands & categories','/admin/taxonomy')]},
+
+ /* D. Orders — the unified section. Packing, dispatch, Shiprocket, labels, invoices, tracking
+    and returns were five separate dashboards; an order moves through all of them, so they are
+    tabs of one section rather than places to go hunting. */
  {name:'Orders',href:'/admin/orders',tabs:[
   tab('All orders','/admin/orders'),
-  tab('Action centre','/admin/worklist'),
-  tab('Purchase to dispatch','/admin/commerce-workflow'),
-  tab('Retail quotation','/admin/retail-quote')]},
- {name:'Products',href:'/admin/catalogue',tabs:[
-  tab('Catalogue & stock','/admin/catalogue'),
-  tab('Commissioning','/admin/commissioning'),
-  tab('Commercial publication','/admin/catalogue/release'),
-  tab('Client catalogue review','/admin/catalogue/handover'),
-  tab('Bulk import','/admin/catalogue/import'),
-  tab('Reference catalogue & images','/admin/reference-catalogue'),
-  tab('Brands & categories','/admin/taxonomy'),
-  tab('Tool combinations','/admin/combos'),
-  tab('Technical relationships','/admin/relationships')]},
- {name:'Purchases',href:'/admin/inventory/purchases',tabs:[
-  tab('Supplier purchases','/admin/inventory/purchases'),
-  tab('Receive stock','/admin/inventory/receiving')]},
- {name:'Stock',href:'/admin/inventory',tabs:[
-  tab('Inventory history','/admin/inventory'),
-  tab('FIFO lots & cost evidence','/admin/inventory/lots'),
-  tab('Pricing & margins','/admin/pricing'),
-  tab('Offline retail prices','/admin/pricing/offline')]},
- {name:'Billing',href:'/admin/print-centre',tabs:[
-  tab('Billing & print centre','/admin/print-centre'),
-  tab('GST bills','/admin/billing/gst-bills'),
-  tab('Printer profiles','/admin/print-centre/profiles'),
-  tab('Credit notes','/admin/credit-notes')]},
- {name:'Dispatch',href:'/admin/operations',tabs:[
-  tab('Dispatch & billing','/admin/operations'),
-  tab('Packing & pickup','/admin/dispatch'),
+  tab('Pack & dispatch','/admin/dispatch'),
   tab('Shipment tracking','/admin/tracking'),
-  tab('Courier policies','/admin/fulfillment'),
-  tab('Mixed packages','/admin/fulfillment/mixed'),
-  tab('Batch operations','/admin/operations/batch')]},
- {name:'Returns',href:'/admin/returns',tabs:[
+  tab('Labels & invoices','/admin/print-centre'),
+  tab('GST bills','/admin/billing/gst-bills'),
   tab('Returns & refunds','/admin/returns'),
-  tab('Reviews','/admin/reviews')]},
- {name:'Finance',href:'/admin/finance',tabs:[
-  tab('Finance','/admin/finance'),
+  tab('Credit notes','/admin/credit-notes')]},
+
+ /* E. Reports — sales, stock, payments, COD settlement, and the daily summary. */
+ {name:'Reports',href:'/admin/finance',tabs:[
+  tab('Sales & payments','/admin/finance'),
   tab('Period report','/admin/finance/period'),
-  tab('Bank reconciliation','/admin/bank'),
-  tab('Settlement allocations','/admin/bank/allocations'),
-  tab('Shiprocket remittances','/admin/bank/shiprocket')]},
- {name:'Customers',href:'/admin/customers',tabs:[
+  tab('COD settlement','/admin/bank'),
   tab('Customers','/admin/customers')]},
- {name:'Staff',href:'/admin/staff',tabs:[
-  tab('Employee operations','/admin/staff'),
-  tab('Employees','/admin/employees'),
-  tab('Security','/admin/security')]},
- {name:'Marketing',href:'/admin/campaigns',tabs:[
-  tab('Campaign studio','/admin/campaigns'),
-  tab('Marketplace studio','/admin/marketplace'),
-  tab('Coupons','/admin/coupons'),
-  tab('Storefront content','/admin/content'),
-  tab('Business pages','/admin/pages')]},
+
+ /* F. Settings — business identity, GST, delivery, integrations, people, storefront content. */
  {name:'Settings',href:'/admin/settings',tabs:[
-  tab('Settings','/admin/settings'),
-  tab('Delivery zones','/admin/settings/delivery'),
+  tab('Business & GST','/admin/settings'),
+  tab('Delivery & pickup','/admin/settings/delivery'),
   tab('Merchant profile','/admin/merchant'),
+  tab('Storefront content','/admin/content'),
+  tab('Business pages','/admin/pages'),
+  tab('Users','/admin/employees'),
   tab('Integrations','/admin/integrations'),
-  tab('Automation','/admin/automation'),
-  tab('Communications','/admin/communications'),
-  tab('Owner alerts & billing','/admin/owner'),
   tab('Notifications','/admin/notifications'),
-  tab('Production setup','/admin/launch'),
-  tab('Cashfree sandbox lab','/admin/cashfree-sandbox'),
-  tab('Workflow test lab','/admin/workflow-test')]},
+  tab('Production setup','/admin/launch')]},
 ];
 
 /* Which section and tab a path belongs to. The longest matching tab href wins, so
-   /admin/inventory/lots resolves to the lots tab rather than to /admin/inventory, and an unlisted
-   detail route such as /admin/orders/<id> still resolves to the section that owns it. */
+   /admin/finance/period resolves to the period tab rather than to /admin/finance, and an
+   unlisted detail route such as /admin/orders/<id> still resolves to the section that owns it.
+
+   A page that is no longer in the navigation — the procurement, lot, commissioning, training,
+   campaign-studio and lab screens — resolves to no section. It still renders if its URL is
+   opened directly; it simply is not part of the owner's six. */
 export function locate(path:string){
- if(path==='/admin')return {section:null,tab:ADMIN_OVERVIEW};
  let best:{section:AdminSection;tab:AdminTab}|null=null;
  for(const section of ADMIN_SECTIONS)for(const t of section.tabs){
   if(path!==t.href&&!path.startsWith(t.href+'/'))continue;
+  /* /admin is the Dashboard's own href and a prefix of every other path, so it only matches
+     exactly, never as a prefix. */
+  if(t.href==='/admin'&&path!=='/admin')continue;
   if(!best||t.href.length>best.tab.href.length)best={section,tab:t};
  }
- return best?{section:best.section,tab:best.tab}:{section:null,tab:null};
+ return best??{section:null,tab:null};
 }
 
-/* Every route the sidebar can reach, for the test that checks each one is a real page. */
-export const allAdminHrefs=()=>[ADMIN_OVERVIEW.href,...ADMIN_SECTIONS.flatMap(s=>s.tabs.map(t=>t.href))];
+export const allAdminHrefs=()=>ADMIN_SECTIONS.flatMap(s=>s.tabs.map(t=>t.href));
