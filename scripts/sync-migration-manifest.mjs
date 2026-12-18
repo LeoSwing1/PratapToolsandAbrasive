@@ -50,7 +50,9 @@ export const LATEST_MIGRATION = MIGRATIONS[MIGRATIONS.length - 1];
 if (process.argv.includes('--check')) {
   let current = '';
   try {current = readFileSync(target, 'utf8');} catch {/* missing counts as stale */}
-  if (current !== body) {
+  // Git on Windows can check out the generated TypeScript file with CRLF.
+  // Compare its logical lines without changing any migration SQL or checksums.
+  if (current.replace(/\r\n/g, '\n') !== body) {
     console.error('Migration manifest is stale. Run: node scripts/sync-migration-manifest.mjs');
     process.exit(1);
   }

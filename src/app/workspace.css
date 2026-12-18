@@ -217,3 +217,61 @@
   .pt-commission-steps{grid-template-columns:1fr}
   .pt-commission-sheet{flex-direction:column;align-items:stretch}
 }
+
+/* Admin section navigation (Master 37).
+   The sidebar lists twelve sections; the tab row below the header lists the screens of whichever
+   section you are in. Both scroll horizontally rather than wrapping on a narrow screen, so the
+   workspace stays usable on a phone without the owner losing their place. */
+.admin-nav-sections{display:flex;flex-direction:column;gap:2px}
+.admin-nav-sections a{display:block;padding:9px 12px;border-radius:8px;color:#dbe6f5;text-decoration:none;font-size:14px;letter-spacing:.01em;line-height:1.3}
+.admin-nav-sections a:hover{background:rgba(255,255,255,.08);color:#fff}
+.admin-nav-sections a[aria-current="page"]{background:#1d4ed8;color:#fff;font-weight:600}
+.admin-section-tabs{display:flex;gap:6px;overflow-x:auto;padding:10px 0 12px;margin:0 0 14px;border-bottom:1px solid #e2e8f0;scrollbar-width:thin}
+.admin-section-tabs a{flex:0 0 auto;padding:7px 14px;border-radius:999px;border:1px solid #d8e0ec;background:#fff;color:#334155;text-decoration:none;font-size:13.5px;white-space:nowrap;min-height:34px;display:inline-flex;align-items:center}
+.admin-section-tabs a:hover{border-color:#1d4ed8;color:#1d4ed8}
+.admin-section-tabs a[aria-current="page"]{background:#0a1c33;border-color:#0a1c33;color:#fff;font-weight:600}
+@media(max-width:720px){
+ .admin-section-tabs{padding:8px 0 10px;margin-bottom:12px}
+ .admin-section-tabs a{padding:8px 13px;min-height:40px}
+ .admin-nav-sections a{padding:11px 12px;min-height:44px}
+}
+@media(prefers-reduced-motion:no-preference){
+ .admin-nav-sections a,.admin-section-tabs a{transition:background .16s ease,color .16s ease,border-color .16s ease}
+}
+
+/* Navigation matches the light admin surface on both desktop and the phone drawer. */
+.admin-shell{background:#f3f6fa;color:#102744}
+.admin-shell .admin-sidebar.admin-navigation{background:#fff;border-color:#dde5ef}
+.admin-navigation .admin-nav-brand .pt-full-business-name{color:#12325b}
+.admin-navigation .admin-nav-sections a{color:#253f60;border-left:3px solid transparent;display:flex;align-items:center;min-height:40px;font-weight:550}
+.admin-navigation .admin-nav-sections a:hover,.admin-navigation .admin-nav-sections a:focus-visible{background:#edf4ff;color:#0c3972}
+.admin-navigation .admin-nav-sections a[aria-current=page]{background:#102d55;color:white;border-left-color:#ea1637}
+.admin-navigation .admin-nav-footer>a{color:#17365a}
+.admin-shell .admin-section-tabs{flex-wrap:wrap;overflow:visible;gap:6px;margin-bottom:18px}
+.admin-shell .admin-section-tabs a{white-space:normal;max-width:100%;padding:7px 11px;font-size:13px}
+.admin-work .admin-top{flex-wrap:wrap;gap:14px}
+.admin-work .admin-top .admin-inline{display:flex;gap:8px;flex-wrap:wrap;max-width:100%}
+.admin-work .admin-top .admin-inline .button{display:inline-flex;justify-content:center;align-items:center;background:white;border:1px solid #d1dcea;color:#17385e;padding:9px 12px;line-height:1.25;margin:0}
+.admin-work .admin-top .admin-inline .button:hover{background:#edf4ff;border-color:#95b1d3}
+.pt-start-catalogue{display:flex;gap:24px;align-items:center;justify-content:space-between;background:linear-gradient(110deg,#071c39,#123e70);padding:clamp(18px,2.5vw,34px);border-radius:14px;margin:0 0 18px}
+.admin-work .pt-start-catalogue small{font-size:11px;font-weight:750;letter-spacing:.14em;color:#98d8ff}
+.admin-work .pt-start-catalogue h2{font-size:clamp(20px,2vw,27px);margin:8px 0;color:#fff;line-height:1.15}
+.admin-work .pt-start-catalogue p{max-width:65ch;font-size:14px;line-height:1.55;color:#e4effc;margin:0}
+.pt-start-catalogue>div+div{display:grid;gap:8px;flex-shrink:0}
+.admin-work .pt-start-catalogue a{font-size:14px;font-weight:700;min-height:44px;display:flex;align-items:center;justify-content:center;text-align:center;color:#fff;padding:9px 15px;border-radius:8px;border:1px solid #ffffff65}
+.admin-work .pt-start-catalogue a:first-child{background:#ce0025;border-color:#ce0025}
+.admin-work .pt-start-catalogue a:hover{text-decoration:underline}
+@media(max-width:920px){.pt-start-catalogue{display:grid;gap:16px}.admin-navigation .admin-nav-sections a{min-height:44px}}
+@media(max-width:700px){.admin-shell .admin-section-tabs{flex-wrap:nowrap;overflow-x:auto}.admin-shell .admin-section-tabs a{white-space:nowrap;min-height:44px}.admin-work .admin-top .admin-inline .button{flex:1 1 135px;min-height:44px;text-align:center}}
+.admin-shell .admin-work section.pt-start-catalogue{padding:clamp(18px,2.5vw,34px)}
+.admin-work .pt-start-catalogue h2{font-weight:760}
+.admin-shell .pt-commission-picker .pt-commission-controls button,.admin-shell .pt-commission-groups legend button{background:#f0f5fb;color:#162f55;border:1px solid #c7d7ed;min-height:38px;padding:6px 11px}
+.admin-shell .pt-commission-picker .pt-commission-controls button:hover,.admin-shell .pt-commission-groups legend button:hover{background:#12355e;color:white}
+.admin-shell .pt-commission-groups legend{flex-wrap:wrap}
+.admin-shell .pt-commission-groups legend button{font-size:12px}
+.admin-shell .pt-commission-submit:disabled{background:#dde6ef;color:#3b506a}
+.admin-shell .pt-commission-sheet>div,.admin-shell .pt-commission-sheet form,.admin-shell .pt-commission-sheet input{max-width:100%;min-width:0;overflow-wrap:anywhere}
+.admin-shell .pt-commission-picker select{display:block;max-width:100%;min-height:44px;margin:6px 0 14px}
+.admin-shell .admin-navigation button,.admin-shell .admin-work button:not([class]){background:#12355e;color:#fff}
+.admin-shell .admin-navigation button:hover,.admin-shell .admin-work button:not([class]):hover{background:#184b86;color:#fff}
+@media(max-width:700px){.admin-shell .pt-commission-picker .pt-commission-controls button,.admin-shell .pt-commission-groups legend button{min-height:44px}}

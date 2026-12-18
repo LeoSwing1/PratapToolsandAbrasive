@@ -6,6 +6,7 @@
 import {cashfreeCredentials,readCreatedOrder,rupees,providerOrderId,idempotencyKey,customerDetails,
  returnUrl,notifyUrl,CASHFREE_API_VERSION,type Env,type CreatedOrder} from './cashfree-checkout-core.ts';
 import {validateCashfreeEvidence} from './cashfree-verification.ts';
+import {cashfreeRefundRequest} from './cashfree-reconciliation-core.ts';
 
 /* Cashfree customer checkout adapter.
 
@@ -19,6 +20,10 @@ import {validateCashfreeEvidence} from './cashfree-verification.ts';
 export type CashfreeClient=ReturnType<typeof cashfreeCheckout>;
 
 export function cashfreeCheckout(env:Env=process.env,fetcher:typeof fetch=fetch){
+ /* A private preview build must never reach a real payment provider, even with valid credentials
+    in the environment. This is the same refusal the removed Razorpay adapter carried, kept here
+    because this is now the only provider adapter on the customer path. */
+ if(env.PT_PRIVATE_PREVIEW==='true')throw Error('Payment providers are disabled in private preview');
  const credentials=cashfreeCredentials(env);
  if(!credentials)throw Error('Cashfree checkout is not enabled for this deployment');
 
@@ -81,12 +86,29 @@ export function cashfreeCheckout(env:Env=process.env,fetcher:typeof fetch=fetch)
    return {orderStatus:status,payments};
   },
 
+  /* The order's payment list on its own, for ledger reconciliation and for recovering an order we
+     believe is unpaid. Unlike `evidence` this does not throw on a not-paid order: the caller
+     decides what the absence of a capture means. */
+  async payments(orderId:string){return call('/orders/'+providerOrderId(orderId)+'/payments');},
+
+  /* Every refund raised against the order. Cashfree keeps no refunded total on the payment, so
+     this list is the only honest source for how much has actually gone back. */
+  async refunds(orderId:string){return call('/orders/'+providerOrderId(orderId)+'/refunds');},
+
+  /* One refund, read back by the merchant reference we supplied (the refund job's uuid). This is
+     how an uncertain refund is resolved without raising a second one. */
+  async refundStatus(orderId:string,reference:string){
+   return call('/orders/'+providerOrderId(orderId)+'/refunds/'+encodeURIComponent(reference.slice(0,40)));
+  },
+
+  /* Raising a refund is idempotent at the provider: `refund_id` is the job uuid, so a retry after a
+     timeout returns the original refund rather than sending the money twice. */
   async refund(opts:{orderId:string;paise:number;reference:string;note?:string}){
    const id=providerOrderId(opts.orderId);
+   const body=cashfreeRefundRequest({id:opts.reference,amount_paise:opts.paise});
    return call('/orders/'+id+'/refunds',{
     idempotency:idempotencyKey(opts.orderId,'refund'+opts.reference),
-    body:{refund_amount:Number(rupees(opts.paise)),refund_id:opts.reference.slice(0,40),
-          refund_note:(opts.note??'Approved refund').slice(0,100)}
+    body:{...body,refund_note:(opts.note??'Approved refund').slice(0,100)}
    });
   },
 

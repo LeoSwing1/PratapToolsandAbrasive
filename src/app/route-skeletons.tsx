@@ -17,7 +17,7 @@ export function RailSkeleton({cards=6,heading=true}:{cards?:number;heading?:bool
 
 export function ListingSkeleton({title}:{title:string}){
  return <main className="pt-loading" aria-busy="true" aria-label={title}>
-  <BrandLoader label={title} overlay/>
+  <BrandLoader label={title}/>
   <div className="pt-skeleton-listing">
    <aside className="pt-skeleton-filters" aria-hidden="true">
     {Array.from({length:5},(_,i)=><div key={i} className="pt-skeleton pt-skeleton-filter"/>)}
@@ -32,7 +32,7 @@ export function ListingSkeleton({title}:{title:string}){
 export function DetailSkeleton(){
  const title="Loading product";
  return <main className="pt-loading" aria-busy="true" aria-label={title}>
-  <BrandLoader label={title} overlay/>
+  <BrandLoader label={title}/>
   <div className="pt-skeleton-detail">
    <div className="pt-skeleton pt-skeleton-photo" aria-hidden="true"/>
    <div className="pt-skeleton-lines" aria-hidden="true">
@@ -45,7 +45,7 @@ export function DetailSkeleton(){
 
 export function PanelSkeleton({title,rows=4}:{title:string;rows?:number}){
  return <main className="pt-loading" aria-busy="true" aria-label={title}>
-  <BrandLoader label={title} overlay/>
+  <BrandLoader label={title}/>
   <div className="pt-skeleton-panels">
    {Array.from({length:rows},(_,i)=><div key={i} className="pt-skeleton pt-skeleton-panel" aria-hidden="true"/>)}
   </div>

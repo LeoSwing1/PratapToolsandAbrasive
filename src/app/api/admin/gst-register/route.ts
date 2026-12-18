@@ -1,4 +1,5 @@
-import {admin, db} from '../../../../lib/db';
+import {invoiceRegister} from '../../../../lib/invoice-register';
+import {admin} from '../../../../lib/db';
 import {buildRegister, registerCsv} from '../../../../lib/gst-register-core';
 
 export const dynamic = 'force-dynamic';
@@ -16,11 +17,9 @@ export async function GET(req: Request) {
     if (period && !/^\d{4}-\d{2}$/.test(period)) return new Response(null, {status: 400, headers});
     if (fy && !/^\d{4}-\d{2}$/.test(fy)) return new Response(null, {status: 400, headers});
 
-    const r = await db().from('invoices').select('number,issued_at,order_id,snapshot')
-      .order('issued_at', {ascending: true}).limit(5000);
-    if (r.error) return new Response(null, {status: 503, headers});
-
-    const csv = registerCsv(buildRegister(r.data ?? [], {period, financialYear: fy}));
+    const data=buildRegister(await invoiceRegister(),{period, financialYear:fy});
+    if(data.unreadable.length)return new Response('Some invoice snapshots could not be read. Review GST bills before exporting.',{status:409,headers});
+    const csv=registerCsv(data);
     const suffix = period || fy || 'all';
     return new Response(csv, {
       headers: {

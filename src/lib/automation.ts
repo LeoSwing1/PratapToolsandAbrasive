@@ -9,7 +9,7 @@ import {dispatchNext} from './dispatch';
 import {sendTrackingMail} from './tracking-mail';
 import {sendCustomerInvoice} from './customer-invoice';
 import {processReverseShipment,trackReverseShipment} from './reverse-shipping';
-import {processCartReminder,processOwnerWhatsApp,processCustomerWhatsApp} from './communication-worker';
+import {processCartReminder} from './communication-worker';
 import {autoFulfillNext} from './fulfillment';
 import {executeStep,summarizeSteps,rotateTasks,type StepRecord} from './automation-core';
 import {sendPrintHealth} from './print-health';
@@ -66,9 +66,7 @@ export async function runAutomation(){
  {name:'payment-ledger',fn:()=>configuredPayment?syncNextPayment():Promise.resolve(disabled)},
  {name:'bank-match',fn:()=>checked(d.rpc('match_bank_lines'))},
  {name:'cart-reminder',fn:()=>processCartReminder()},
- {name:'owner-whatsapp',fn:()=>processOwnerWhatsApp()},
  {name:'owner-daily-report',fn:()=>sendOwnerDailyReport()},
- {name:'customer-whatsapp',fn:()=>processCustomerWhatsApp()},
  {name:'settlement-allocation',fn:()=>checked(d.rpc('match_settlement_batches'))},
  {name:'inventory-hourly',fn:()=>sendInventoryHourly()},
  {name:'print-health',fn:()=>sendPrintHealth()},

@@ -7,8 +7,8 @@ export type PickItem = {value: string; label: string; note?: string; group?: str
    couple of clicks rather than one at a time. The selection is submitted as newline-separated
    values, which keeps the server action simple and avoids a 169-field form post. */
 export default function CommissioningPicker({
-  items, name, action, submitLabel,
-}: {items: PickItem[]; name: string; action: (form: FormData) => void; submitLabel: string}) {
+  items, name, action, submitLabel, categories,
+}: {items: PickItem[]; name: string; action: (form: FormData) => void; submitLabel: string; categories?:{id:string;name:string}[]}) {
   const [chosen, setChosen] = useState<Set<string>>(new Set());
   const [query, setQuery] = useState('');
 
@@ -38,10 +38,16 @@ export default function CommissioningPicker({
   return <form action={action} className="pt-commission-picker">
     <input type="hidden" name={name} value={[...chosen].join('\n')}/>
 
+    {categories&&<label>Shop category for the selected models
+      <select name="category" required defaultValue="">
+       <option value="">Choose category…</option>
+       {categories.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}
+      </select>
+    </label>}
     <div className="pt-commission-controls">
       <input type="search" value={query} onChange={e => setQuery(e.target.value)}
         placeholder={`Search ${items.length} items`} aria-label="Search"/>
-      <button type="button" onClick={() => setMany(visible, true)}>Select all shown ({visible.length})</button>
+      <button type="button" onClick={() => setMany(visible, true)}>{query.trim()?'Select all matches':name==='keys'?'Select all models':'Select all shown'} ({visible.length})</button>
       <button type="button" onClick={() => setChosen(new Set())}>Clear</button>
       <strong>{chosen.size} selected</strong>
     </div>

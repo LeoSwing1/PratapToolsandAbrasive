@@ -1,3 +1,4 @@
+import {sameOrigin} from '../../../../lib/commerce';
 import {admin, db} from '../../../../lib/db';
 import {adminActor} from '../../../../lib/finance-returns';
 import {sheetCsv, readSheet} from '../../../../lib/commissioning-sheet-core';
@@ -30,21 +31,23 @@ export async function POST(req: Request) {
   const headers = {'Cache-Control': 'private, no-store'};
   if (!await admin()) return new Response(null, {status: 403, headers});
   try {
+    if(!sameOrigin(req))return new Response(null,{status:403,headers});
     const form = await req.formData();
     const file = form.get('sheet');
     if (!(file instanceof File)) return Response.json({error: 'Choose the filled sheet to upload.'}, {status: 400, headers});
     if (file.size > 4 * 1024 * 1024) return Response.json({error: 'That file is larger than 4 MiB.'}, {status: 400, headers});
 
     const {updates, issues, skipped} = readSheet(await file.text());
+    if(issues.length)return Response.json({error:'Fix the highlighted rows and upload again. No changes were applied.',issues,skipped},{status:400,headers});
     if (!updates.length)
       return Response.json({error: 'Nothing in that sheet could be applied.', issues, skipped}, {status: 400, headers});
 
     const actor = await adminActor();
     const r = await db().rpc('bulk_update_product_commercials', {who: actor, rows: updates});
-    if (r.error) return Response.json({error: r.error.message, issues}, {status: 503, headers});
+    if (r.error) return Response.json({error: 'Unable to import. Check the values and confirm that database migrations are up to date.', issues}, {status: 503, headers});
 
     return Response.json({...(r.data as object), issues, skipped}, {headers});
   } catch (error) {
-    return Response.json({error: error instanceof Error ? error.message : 'The sheet could not be read.'}, {status: 400, headers});
+    return Response.json({error: 'The sheet could not be read. Check CSV formatting and retry.'}, {status: 400, headers});
   }
 }

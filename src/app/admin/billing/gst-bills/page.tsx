@@ -1,7 +1,8 @@
+import {invoiceRegister} from '../../../../lib/invoice-register';
 import Link from 'next/link';
 import {redirect} from 'next/navigation';
-import {admin, db, databaseConfigured} from '../../../../lib/db';
-import {buildRegister, availablePeriods, availableYears} from '../../../../lib/gst-register-core';
+import {admin, databaseConfigured} from '../../../../lib/db';
+import {buildRegister, invoiceDay, availablePeriods, availableYears} from '../../../../lib/gst-register-core';
 import {rupees} from '../../../../lib/invoice-document-core';
 
 export const dynamic = 'force-dynamic';
@@ -24,8 +25,7 @@ export default async function GstBills({searchParams}: {searchParams: Promise<{p
   let invoices: any[] = [];
   let failed = false;
   try {
-    const r = await db().from('invoices').select('number,issued_at,order_id,snapshot').order('issued_at', {ascending: false}).limit(2000);
-    if (r.error) failed = true; else invoices = r.data ?? [];
+    invoices = await invoiceRegister();
   } catch {failed = true;}
 
   if (failed) return <section className="admin-panel">
@@ -87,13 +87,13 @@ export default async function GstBills({searchParams}: {searchParams: Promise<{p
         ? <p>No tax invoice has been issued{period || fy ? ' for this selection' : ' yet'}. Invoices are raised automatically at the billing stage of an order.</p>
         : <table>
           <thead><tr>
-            <th>Invoice</th><th>Date</th><th>Order</th><th>Customer</th><th>Supply</th>
+            <th>Invoice</th><th>Date (IST)</th><th>Order</th><th>Customer</th><th>Supply</th>
             <th>Taxable</th><th>CGST</th><th>SGST</th><th>IGST</th><th>Total</th><th>Payment</th><th>Bill</th>
           </tr></thead>
           <tbody>
             {rows.map(row => <tr key={row.number}>
               <td>{row.number}</td>
-              <td>{row.issuedAt.slice(0, 10)}</td>
+              <td>{invoiceDay(row.issuedAt)}</td>
               <td><Link href={'/admin/orders/' + row.orderId}>{row.orderReference}</Link></td>
               <td>{row.customer}{row.gstin ? <><br /><small>{row.gstin}</small></> : null}</td>
               <td>{row.intraState ? 'Intra-state' : 'Inter-state'}<br /><small>{row.placeOfSupply}</small></td>

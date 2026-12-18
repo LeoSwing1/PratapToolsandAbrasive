@@ -1,11 +1,12 @@
 import 'server-only';
-import {db} from './db';import {readTracking} from './reconciliation-core';import {shipping} from './shiprocket';import {razor} from './razorpay';
+import {cashfreeCheckout} from './cashfree-checkout';import {cashfreeCapture} from './cashfree-reconciliation-core';
+import {db} from './db';import {readTracking} from './reconciliation-core';import {shipping} from './shiprocket';
 export async function checked<T>(q:PromiseLike<{data:T,error:unknown}>):Promise<T>{const r=await q;if(r.error)throw Error('Database operation failed');return r.data;}
 export async function operation(id:string,action:string,input:{weight?:number,length?:number,breadth?:number,height?:number,courier?:number,destination?:string}={}){
  const d=db();const o=await checked(d.from('orders').select('*').eq('id',id).single());if(!o)throw Error('Order unavailable');
  if(action==='reconcile'){
   if(o.payment_method!=='prepaid'||o.payment_status==='paid')return {status:'not required'};
-  if(o.gateway_order_id){const p=await razor('orders/'+o.gateway_order_id+'/payments');const captures=(p.items??[]).filter((x:any)=>x.status==='captured'&&x.currency==='INR'&&x.order_id===o.gateway_order_id&&x.amount===o.total_paise);if(captures.length===1){await checked(d.rpc('capture_order',{gid:o.gateway_order_id,pid:captures[0].id,amount:captures[0].amount,eid:'reconcile:'+captures[0].id}));await checked(d.from('payment_reviews').delete().eq('order_id',id));return {status:'captured'};}}
+  if(o.gateway_order_id){const capture=cashfreeCapture(await cashfreeCheckout().payments(o.id),o);if(capture){await checked(d.rpc('capture_order',capture));await checked(d.from('payment_reviews').delete().eq('order_id',id));return {status:'captured'};}}
   await checked(d.from('payment_reviews').upsert({order_id:id,reason:'No verified single capture; retain stock until provider payment finality is confirmed',updated_at:new Date().toISOString()}));return {status:'review required'};
  }
  if(o.status!=='confirmed'||(o.payment_method==='prepaid'&&o.payment_status!=='paid'))throw Error('Order not confirmed');

@@ -69,6 +69,8 @@ export const MIGRATIONS = [
   '061_sandbox_pre_order_isolation.sql',
   '062_supplier_purchase_workspace.sql',
   '063_commercial_commissioning.sql',
+  '064_lot_hsn_and_invoice_delivery.sql',
+  '065_invoice_warranty_and_drafts.sql',
 ] as const;
 
 export const MIGRATION_COUNT = MIGRATIONS.length;

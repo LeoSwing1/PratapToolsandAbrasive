@@ -2,7 +2,7 @@ import {prepaidAvailable,selectedPrepaidProvider} from '../../../lib/cashfree-la
 import {cashfreeCheckout} from '../../../lib/cashfree-checkout';
 import {providerOrderId} from '../../../lib/cashfree-checkout-core';
 import {portalAllowed} from '../../../lib/auth-recovery';import {gstBreakdown} from '../../../lib/gst-core';import {gstSchema,checkGstRecipient} from '../../../lib/gst-checkout';
-import {z} from 'zod';import {cartId,getCartSnapshot,detailsSchema,quote,sameOrigin} from '../../../lib/commerce';import {db,session} from '../../../lib/db';import {razor} from '../../../lib/razorpay';import {checked} from '../../../lib/operations';import {createHash} from 'node:crypto';
+import {z} from 'zod';import {cartId,getCartSnapshot,detailsSchema,quote,sameOrigin} from '../../../lib/commerce';import {db,session} from '../../../lib/db';import {checked} from '../../../lib/operations';import {createHash} from 'node:crypto';
 import {verifyCheckoutDelivery} from '../../../lib/checkout-shipping';
 import {couponCode} from '../../../lib/coupon-core';
 const coupon=z.string().max(32).optional().transform(v=>couponCode(v??''));
@@ -32,7 +32,7 @@ export async function PUT(req:Request){if(process.env.PT_PRIVATE_PREVIEW==='true
    if(!resumed)return Response.json({id:oid,confirmed:false,gateway:order.gateway_order_id,provider:'cashfree',expired:true,amount:order.total_paise});
    return Response.json({id:oid,confirmed:false,gateway:order.gateway_order_id,provider:'cashfree',paymentSessionId:resumed.paymentSessionId,mode:cashfreeCheckout().mode,amount:order.total_paise});
   }
-  return Response.json({id:oid,confirmed:false,gateway:order.gateway_order_id,provider:'razorpay',key:process.env.RAZORPAY_KEY_ID,amount:order.total_paise});
+  return Response.json({error:'Online payment is not currently available for this order.',reference:oid},{status:409});
  }
  if(!await checked(d.rpc('claim_operation',{oid,k:'gateway_setup'})))return Response.json({id:oid,confirmed:false,pendingSetup:true});
  try{
@@ -49,10 +49,8 @@ export async function PUT(req:Request){if(process.env.PT_PRIVATE_PREVIEW==='true
    environment='production';
    payload={provider:'cashfree',paymentSessionId:created.paymentSessionId,mode:client.mode};
   }else{
-   const gateway=await razor('orders',{amount:order.total_paise,currency:'INR',receipt:oid});
-   if(typeof gateway.id!=='string'||gateway.amount!==order.total_paise||gateway.currency!=='INR')throw Error('Gateway mismatch');
-   gatewayId=gateway.id;
-   payload={provider:'razorpay',key:process.env.RAZORPAY_KEY_ID};
+   // Cashfree is the only prepaid provider; prepaidAvailable() refused anything else above.
+   throw Error('No prepaid payment provider is configured');
   }
   await checked(d.from('orders').update({gateway_order_id:gatewayId,payment_provider:provider,payment_environment:environment}).eq('id',oid).is('gateway_order_id',null));
   await checked(d.from('jobs').update({status:'done',updated_at:new Date().toISOString(),error:null}).eq('order_id',oid).eq('kind','gateway_setup'));

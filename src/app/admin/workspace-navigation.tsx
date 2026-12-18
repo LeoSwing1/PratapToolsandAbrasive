@@ -1,4 +1,51 @@
 'use client';
-import {usePathname} from 'next/navigation';import Link from 'next/link';import {useEffect,useState,type ReactNode} from 'react';
-const groups=[{name:'Workspace',items:[['Overview','/admin'],['Purchase to dispatch','/admin/commerce-workflow'],['Action centre','/admin/worklist'],['Orders','/admin/orders']]},{name:'Commerce',items:[['Catalogue & stock','/admin/catalogue'],['Commercial publication','/admin/catalogue/release'],['Client catalogue review','/admin/catalogue/handover'],['Reference catalogue & images','/admin/reference-catalogue'],['Brands & categories','/admin/taxonomy'],['Pricing & margins','/admin/pricing'],['Inventory history','/admin/inventory'],['Receive stock','/admin/inventory/receiving'],['FIFO lots & cost evidence','/admin/inventory/lots'],['Offline retail prices','/admin/pricing/offline'],['Retail quotation','/admin/retail-quote'],['Customers','/admin/customers'],['Business pages','/admin/pages'],['Storefront content','/admin/content'],['Campaign studio','/admin/campaigns'],['Marketplace studio','/admin/marketplace'],['Tool combinations','/admin/combos'],['Technical relationships','/admin/relationships'],['Coupons','/admin/coupons'],['Reviews','/admin/reviews'],['Returns & refunds','/admin/returns']]},{name:'Fulfillment',items:[['Dispatch & billing','/admin/operations'],['Billing & print centre','/admin/print-centre'],['Packing & pickup','/admin/dispatch'],['Shipment tracking','/admin/tracking'],['Courier policies','/admin/fulfillment'],['Finance','/admin/finance'],['Financial period report','/admin/finance/period'],['Credit notes','/admin/credit-notes'],['Bank reconciliation','/admin/bank'],['Shiprocket remittances','/admin/bank/shiprocket']]},{name:'System',items:[['Automation','/admin/automation'],['Owner alerts & billing','/admin/owner'],['Communications','/admin/communications'],['Integrations','/admin/integrations'],['Merchant profile','/admin/merchant'],['Cashfree sandbox lab','/admin/cashfree-sandbox'],['Settings','/admin/settings'],['Employee operations','/admin/staff'],['Security','/admin/security'],['Workflow test lab','/admin/workflow-test'],['Production setup','/admin/launch']]}];
-export default function WorkspaceNavigation({children}:{children:ReactNode}){const path=usePathname(),[expanded,setExpanded]=useState(false);useEffect(()=>{setExpanded(false)},[path]);const selected=groups.flatMap(g=>g.items).find(([,url])=>url===path)||groups.flatMap(g=>g.items).find(([,url])=>url!=='/admin'&&path.startsWith(url+'/'));return <div className="admin-sidebar admin-navigation"><div className="admin-nav-brand"><Link className="admin-brand pt-admin-logo" href="/admin"><img src="/branding/pratap-logo.jpg" alt="NEW PRATAP TOOL & ABRASIVE admin workspace"/><span className="pt-full-business-name">NEW PRATAP TOOL &amp; ABRASIVE</span></Link><button type="button" className="admin-nav-toggle" aria-controls="admin-nav-links" aria-expanded={expanded} onClick={()=>setExpanded(v=>!v)}>{expanded?'Close menu':'Menu ☰'}</button></div><p className="admin-nav-current">{selected?.[0]||'Commerce workspace'}</p><div id="admin-nav-links" className={expanded?'admin-nav-links expanded':'admin-nav-links'}><nav aria-label="Admin navigation">{groups.map(g=><div className="admin-nav-group" key={g.name}><small>{g.name}</small>{g.items.map(([name,url])=><Link href={url} key={url} aria-current={selected?.[1]===url?'page':undefined}>{name}</Link>)}</div>)}</nav><div className="admin-nav-footer"><Link href="/">View storefront ↗</Link>{children}</div></div></div>}
+import {usePathname} from 'next/navigation';
+import Link from 'next/link';
+import {useEffect,useState,type ReactNode} from 'react';
+import {ADMIN_SECTIONS,ADMIN_OVERVIEW,locate} from '../../lib/admin-sections-core';
+
+/* Twelve sections in the sidebar instead of fifty-four links. The pages that used to sit in one
+   long list are now tabs inside the section that owns them, so the owner reads twelve headings to
+   find a screen rather than scanning everything the workspace can do. Every route is unchanged —
+   this is navigation only, and src/lib/admin-sections-core.ts holds the mapping with tests. */
+
+export default function WorkspaceNavigation({children}:{children:ReactNode}){
+ const path=usePathname();
+ const [expanded,setExpanded]=useState(false);
+ useEffect(()=>{setExpanded(false)},[path]);
+ const {section,tab}=locate(path??'');
+ const heading=tab?.name??section?.name??'Commerce workspace';
+ return <div className="admin-sidebar admin-navigation">
+  <div className="admin-nav-brand">
+   <Link className="admin-brand pt-admin-logo" href="/admin">
+    <img src="/branding/pratap-logo.jpg" alt="NEW PRATAP TOOL &amp; ABRASIVE admin workspace"/>
+    <span className="pt-full-business-name">NEW PRATAP TOOL &amp; ABRASIVE</span>
+   </Link>
+   <button type="button" className="admin-nav-toggle" aria-controls="admin-nav-links" aria-expanded={expanded} onClick={()=>setExpanded(v=>!v)}>
+    {expanded?'Close menu':'Menu ☰'}
+   </button>
+  </div>
+  <p className="admin-nav-current">{section&&tab&&section.name!==tab.name?section.name+' · '+tab.name:heading}</p>
+  <div id="admin-nav-links" className={expanded?'admin-nav-links expanded':'admin-nav-links'}>
+   <nav aria-label="Admin sections" className="admin-nav-sections">
+    <Link href={ADMIN_OVERVIEW.href} aria-current={path===ADMIN_OVERVIEW.href?'page':undefined}>{ADMIN_OVERVIEW.name}</Link>
+    {ADMIN_SECTIONS.map(s=>
+     <Link href={s.href} key={s.href} aria-current={section?.name===s.name?'page':undefined}>{s.name}</Link>)}
+   </nav>
+   <div className="admin-nav-footer"><Link href="/">View storefront ↗</Link>{children}</div>
+  </div>
+ </div>;
+}
+
+/* The tab row for the section you are in. Rendered next to the page content rather than in the
+   sidebar, so a section with eleven screens costs eleven links on that section's pages only, and
+   nothing anywhere else. A section with a single screen shows no tabs at all. */
+export function SectionTabs(){
+ const path=usePathname();
+ const {section,tab}=locate(path??'');
+ if(!section||section.tabs.length<2)return null;
+ return <nav className="admin-section-tabs" aria-label={section.name+' screens'}>
+  {section.tabs.map(t=>
+   <Link href={t.href} key={t.href} aria-current={tab?.href===t.href?'page':undefined}>{t.name}</Link>)}
+ </nav>;
+}

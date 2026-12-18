@@ -142,7 +142,10 @@ function applyFilter(rows, key, raw) {
 }
 
 const delayMs = Number(process.env.HARNESS_DELAY_MS || 0);
+const REQUEST_LOG = [];
 const server = createServer(async (req, res) => {
+  if (req.url.startsWith('/__count')) { const n = REQUEST_LOG.length; const list = REQUEST_LOG.slice(); REQUEST_LOG.length = 0; res.writeHead(200,{'content-type':'application/json'}); return res.end(JSON.stringify({count:n, paths:list})); }
+  REQUEST_LOG.push(req.url.split('?')[0].replace('/rest/v1/',''));
   if (delayMs) await new Promise(r => setTimeout(r, delayMs));
   const url = new URL(req.url, 'http://127.0.0.1');
   const send = (code, body) => {

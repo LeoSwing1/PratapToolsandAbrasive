@@ -81,6 +81,7 @@ export function parseCsv(text: string): string[][] {
     if (ch === '\r') continue;
     field += ch;
   }
+  if(quoted)throw Error('Unclosed CSV field');
   if (field.length || row.length) {row.push(field); rows.push(row);}
   return rows.filter(r => r.some(v => v.trim() !== ''));
 }
@@ -123,6 +124,7 @@ export function readSheet(text: string): SheetImport {
 
   const get = (row: string[], index: number) => index < 0 ? '' : String(row[index] ?? '').trim().replace(/^'/, '');
 
+  const seen=new Set<string>();
   rows.slice(1).forEach((row, i) => {
     const line = i + 2;                                   // 1-based, after the header
     const sku = get(row, columns.sku).toUpperCase();
@@ -131,6 +133,9 @@ export function readSheet(text: string): SheetImport {
     const update: Record<string, string | number> = {sku};
     const fail = (message: string) => issues.push({row: line, sku, message});
 
+    if(seen.has(sku)){fail('Duplicate SKU. Keep one row per model.');return;}
+    seen.add(sku);
+    if(row.length>header.length){fail('Extra columns. Check amounts with commas.');return;}
     const hsn = get(row, columns.hsn);
     if (hsn) {
       if (/^[0-9]{4,8}$/.test(hsn)) update.hsn = hsn;

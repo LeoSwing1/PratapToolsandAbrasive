@@ -127,3 +127,15 @@ test('the owner register page and export are owner-only and report outages hones
   // Period and year are validated, not interpolated as free text.
   assert.match(route, /\/\^\\d\{4\}-\\d\{2\}\$\//);
 });
+
+test('the IST date and financial year switch together in the CSV',()=>{
+ const report=buildRegister([invoice({issued_at:'2026-03-31T18:30:00Z'})]);
+ assert.match(registerCsv(report),/,2026-04-01,2026-27,2026-04,/);
+});
+test('invoices are complete beyond 5000 rows even under a smaller PostgREST cap',async()=>{
+ const {allInvoices}=await import('../src/lib/gst-register-core.ts');
+ const data=Array.from({length:5027},(_,i)=>({order_id:String(i)}));
+ assert.deepEqual(await allInvoices(async start=>({rows:data.slice(start,start+57),total:data.length})),data);
+ await assert.rejects(()=>allInvoices(async()=>({rows:[],total:7})),/changed/);
+ await assert.rejects(()=>allInvoices(async()=>({rows:[data[0]],total:2})),/Duplicate/);
+});

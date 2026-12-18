@@ -61,12 +61,34 @@ test('every Supabase client is bounded, so an outage cannot hang a page forever'
   assert.equal((db.match(/withDeadline\(fetch,deadlineMs\(\)\)/g) || []).length, 2);
 });
 
-test('a route loading state covers the viewport, with an inline fallback before CSS applies', () => {
+test('pending pages keep the small logo non-blocking and off the home route', () => {
   const loader = read('src/app/brand-loader.tsx');
-  assert.match(loader, /position: 'fixed', inset: 0/);
-  assert.match(loader, /minHeight: '100dvh'/);
-  // The recurring loader is still separate from the once-per-session welcome splash.
-  assert.doesNotMatch(loader, /sessionStorage/);
-  for (const file of ['src/app/loading.tsx', 'src/app/route-skeletons.tsx'])
-    assert.match(read(file), /<BrandLoader[^>]*overlay/, `${file} must use the full-viewport loader`);
+  const fallback = read('src/app/loading.tsx');
+  assert.match(loader, /width="36" height="36"/);
+  assert.doesNotMatch(loader, /sessionStorage|LOADING STORE|overlay|100dvh/i);
+  assert.match(fallback, /usePathname\(\)==='\/'/);
+  assert.match(fallback, /!home&&<BrandLoader\/>/);
+  assert.match(read('src/app/route-skeletons.tsx'), /<BrandLoader label=\{title\}/);
+  assert.match(read('src/app/mobile-33.css'), /\.pt-brandload\{[^}]*pointer-events:none/);
+});
+
+test('stalled JSON after headers times out and cancels the upstream reader',async()=>{
+ let cancelled=false;
+ const get=withDeadline(async()=>new Response(new ReadableStream({
+  start(c){c.enqueue(new TextEncoder().encode('{"ok":'));},cancel(){cancelled=true}
+ }),{headers:{'x-test':'ok'},status:206}),60);
+ const res=await get('https://example.invalid');
+ assert.equal(res.status,206);
+ assert.equal(res.headers.get('x-test'),'ok');
+ await assert.rejects(()=>res.json(),DatabaseTimeout);
+ assert.equal(cancelled,true);
+});
+test('caller abort after headers preserves its own reason',async()=>{
+ const a=new AbortController();
+ const res=await withDeadline(async()=>new Response(new ReadableStream()),1000)('https://example.invalid',{signal:a.signal});
+ a.abort(new Error('cancelled by caller'));
+ await assert.rejects(()=>res.text(),/cancelled by caller/);
+});
+test('a non-cooperating fetch still respects the deadline',async()=>{
+ await assert.rejects(()=>withDeadline(never,50)('https://example.invalid'),DatabaseTimeout);
 });

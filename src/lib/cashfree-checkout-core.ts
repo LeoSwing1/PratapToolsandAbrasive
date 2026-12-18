@@ -17,6 +17,7 @@ const placeholder=(v?:string)=>!v||!v.trim()||v.trim()==='0000000000';
 
 /* Which Cashfree environment this deployment may talk to, if any. */
 export function checkoutMode(env:Env=process.env):CheckoutMode{
+ if(env.PT_PRIVATE_PREVIEW==='true'||env.VERCEL_ENV==='preview')return 'disabled';
  if(env.CASHFREE_CHECKOUT_ENABLED!=='true')return 'disabled';
  const live=!placeholder(env.CASHFREE_CLIENT_ID)&&!placeholder(env.CASHFREE_CLIENT_SECRET);
  if(live&&env.CASHFREE_PRODUCTION_APPROVED==='true')return 'production';
@@ -71,7 +72,11 @@ export function orderIdFromProvider(ref:unknown){
 /* One stable idempotency key per order and operation, so a retry after a timeout cannot charge
    or refund twice. */
 export function idempotencyKey(orderId:string,operation:string){
- return providerOrderId(orderId)+'_'+operation.replace(/[^a-z0-9]+/gi,'').slice(0,16).toLowerCase();
+ if(!UUID.test(orderId))throw Error('Invalid checkout reference');
+ if(operation==='create')return orderId.toLowerCase();
+ // Cashfree requires a UUID. Preserve every bit of each independent refund job.
+ if(operation.startsWith('refund')&&UUID.test(operation.slice(6)))return operation.slice(6).toLowerCase();
+ throw Error('Refund job UUID required');
 }
 
 /* Rupee string Cashfree expects, from integer paise. */

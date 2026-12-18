@@ -1,0 +1,63 @@
+cold {'hero': 579, 'splash': 579, 'clear': 1345}
+home {'w': 320, 'gap': 20, 'ref': 270.09375, 'errors': []}
+home {'w': 345, 'gap': 19, 'ref': 273.921875, 'errors': []}
+home {'w': 360, 'gap': 18, 'ref': 278.5, 'errors': []}
+home {'w': 375, 'gap': 18, 'ref': 267.484375, 'errors': []}
+home {'w': 390, 'gap': 20, 'ref': 272.046875, 'errors': []}
+home {'w': 400, 'gap': 22, 'ref': 275.109375, 'errors': []}
+home {'w': 414, 'gap': 26, 'ref': 279.375, 'errors': []}
+home {'w': 540, 'gap': 48, 'ref': 305.28125, 'errors': []}
+home {'w': 600, 'gap': 27, 'ref': 276.515625, 'errors': []}
+home {'w': 700, 'gap': 27, 'ref': 286.953125, 'errors': []}
+home {'w': 720, 'gap': 40, 'ref': 291.65625, 'errors': []}
+home {'w': 768, 'gap': 40, 'ref': 301.125, 'errors': []}
+home {'w': 820, 'gap': 63, 'ref': 459.265625, 'errors': []}
+home {'w': 1024, 'gap': 63, 'ref': 344.84375, 'errors': []}
+home {'w': 1366, 'gap': 88, 'ref': 407.125, 'errors': []}
+reload {'hero': 432, 'splash': 432, 'clear': 1132}
+shop {'hero': 1432, 'small': True}
+back home {'hero': 2598, 'splash': 2598, 'clear': 3265}
+products {'w': 320, 'gap': 20, 'ref': 270.09375, 'errors': []}
+products {'w': 360, 'gap': 18, 'ref': 278.5, 'errors': []}
+products {'w': 375, 'gap': 18, 'ref': 267.484375, 'errors': []}
+products {'w': 390, 'gap': 20, 'ref': 272.046875, 'errors': []}
+products {'w': 400, 'gap': 22, 'ref': 275.109375, 'errors': []}
+products {'w': 414, 'gap': 26, 'ref': 279.375, 'errors': []}
+products {'w': 540, 'gap': 48, 'ref': 305.28125, 'errors': []}
+products {'w': 600, 'gap': 27, 'ref': 276.515625, 'errors': []}
+products {'w': 768, 'gap': 40, 'ref': 301.125, 'errors': []}
+products {'w': 820, 'gap': 63, 'ref': 459.265625, 'errors': []}
+products {'w': 1024, 'gap': 63, 'ref': 344.84375, 'errors': []}
+products {'w': 1366, 'gap': 88, 'ref': 407.125, 'errors': []}
+shop {'w': 320, 'gap': None, 'ref': 270.09375, 'errors': []}
+shop {'w': 400, 'gap': None, 'ref': 275.71875, 'errors': []}
+shop {'w': 768, 'gap': None, 'ref': 299.96875, 'errors': []}
+shop {'w': 1100, 'gap': None, 'ref': 350.8125, 'errors': []}
+banner {'w': 320, 'gap': 18, 'ref': 270.09375, 'errors': []}
+banner {'w': 400, 'gap': 18, 'ref': 275.109375, 'errors': []}
+banner {'w': 768, 'gap': 18, 'ref': 301.125, 'errors': []}
+banner {'w': 1100, 'gap': 63, 'ref': 358.6875, 'errors': []}
+off {'hero': 344}
+reduced {'hero': 351}
+320 .pt-menu-mobile button.pt-menu-button Shop by brand or category
+320 .mu-mobile-search Search catalogue
+320 .pt-header-actions .pt-cart-button Shopping cart
+400 .pt-menu-mobile button.pt-menu-button Shop by brand or category
+400 .mu-mobile-search Search catalogue
+400 .pt-header-actions .pt-cart-button Shopping cart
+768 .pt-menu-mobile button.pt-menu-button Shop by brand or category
+768 .mu-mobile-search Search catalogue
+768 .pt-header-actions .pt-cart-button Shopping cart
+PASS 320
+PASS 360
+PASS 375
+PASS 390
+PASS 400
+PASS 414
+PASS 600
+PASS 700
+PASS 720
+PASS 768
+PASS 820
+PASS 1024
+PASS 1366

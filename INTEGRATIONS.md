@@ -1,3 +1,11 @@
+# NEW PRATAP TOOL & ABRASIVE · Master 38
+
+[Windows upgrade and first products](docs/master38/UPGRADE.md) · [Verification and launch checks](docs/master38/VERIFICATION.md)
+
+Earlier notes below are historical. Use the Master 38 documents for current setup and provider status.
+
+---
+
 # Integrations — what is wired, what is configured, what is left
 
 Two separate questions are kept apart throughout:

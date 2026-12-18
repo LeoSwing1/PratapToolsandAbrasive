@@ -1,6 +1,6 @@
 {
   "name": "pratap-tools",
-  "version": "1.0.0-master.35",
+  "version": "1.0.0-master.38",
   "private": true,
   "scripts": {
     "dev": "next dev",

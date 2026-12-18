@@ -1,4 +1,5 @@
 import test from 'node:test';
+const REFUND_JOB='3f2a9c10-7b4e-4d2a-9f31-5c8e2d6a1b04';
 import assert from 'node:assert/strict';
 import {readFileSync,readdirSync} from 'node:fs';
 import {join} from 'node:path';
@@ -46,7 +47,7 @@ test('production money stays off until both switches are set',()=>{
   CASHFREE_PRODUCTION_APPROVED:'true'}).root,'https://api.cashfree.com/pg');
 });
 
-test('choosing Cashfree never falls through to Razorpay',()=>{
+test('Razorpay credentials can no longer enable prepaid checkout',()=>{
  const razor={RAZORPAY_KEY_ID:'k',RAZORPAY_KEY_SECRET:'s',RAZORPAY_WEBHOOK_SECRET:'w'};
  assert.equal(prepaidAvailable({...razor,CHECKOUT_PREPAID_PROVIDER:'cashfree'}),false,
   'Cashfree selected but unconfigured must block prepaid, not use Razorpay');
@@ -56,7 +57,12 @@ test('choosing Cashfree never falls through to Razorpay',()=>{
   'A sandbox environment must never offer prepaid checkout to a customer');
  assert.equal(prepaidAvailable({...razor,CHECKOUT_PREPAID_PROVIDER:'cashfree',CASHFREE_CHECKOUT_ENABLED:'true',CASHFREE_CLIENT_ID:'live',CASHFREE_CLIENT_SECRET:'live',CASHFREE_PRODUCTION_APPROVED:'true'}),true,
   'Approved production credentials do make it available');
- assert.equal(prepaidAvailable({...razor,CHECKOUT_PREPAID_PROVIDER:'razorpay',...SANDBOX}),true);
+ // Razorpay was removed from the platform in Master 37. Its credentials, its provider name and
+ // its sandbox combination must now all leave prepaid checkout unavailable rather than
+ // selecting a provider this codebase no longer contains.
+ assert.equal(prepaidAvailable({...razor,CHECKOUT_PREPAID_PROVIDER:'razorpay',...SANDBOX}),false);
+ assert.equal(prepaidAvailable(razor),false,'Bare Razorpay credentials must not enable checkout');
+ assert.equal(prepaidAvailable({...razor,CHECKOUT_PREPAID_PROVIDER:'razorpay'}),false);
  assert.equal(cashfreeCheckoutAvailable(SANDBOX),true);
 });
 
@@ -69,7 +75,7 @@ test('provider order references are deterministic and reversible',()=>{
  assert.throws(()=>providerOrderId('not-a-uuid'),/UUID/);
  assert.ok(REF.length<=50,'Cashfree allows at most 50 characters');
  assert.equal(idempotencyKey(ORDER,'create'),idempotencyKey(ORDER,'create'));
- assert.notEqual(idempotencyKey(ORDER,'create'),idempotencyKey(ORDER,'refund'));
+ assert.notEqual(idempotencyKey(ORDER,'create'),idempotencyKey(ORDER,'refund'+REFUND_JOB));
 });
 
 test('amounts convert exactly and refuse impossible values',()=>{
@@ -218,13 +224,13 @@ test('only a successful INR payment webhook is actionable',()=>{
 });
 
 test('refunds are idempotent per reference and sent as rupees',async()=>{
- const {calls,fetcher}=recorder([ok({refund_id:'rf1',refund_status:'PENDING'})]);
- await cashfreeCheckout(SANDBOX,fetcher).refund({orderId:ORDER,paise:50000,reference:'rf1',note:'Return approved'});
+ const {calls,fetcher}=recorder([ok({refund_id:REFUND_JOB,refund_status:'PENDING'})]);
+ await cashfreeCheckout(SANDBOX,fetcher).refund({orderId:ORDER,paise:50000,reference:REFUND_JOB,note:'Return approved'});
  const body=JSON.parse(calls[0].init.body);
  assert.equal(calls[0].url,'https://sandbox.cashfree.com/pg/orders/'+REF+'/refunds');
  assert.equal(body.refund_amount,500);
- assert.equal(body.refund_id,'rf1');
- assert.equal(calls[0].init.headers['x-idempotency-key'],idempotencyKey(ORDER,'refundrf1'));
+ assert.equal(body.refund_id,REFUND_JOB,'the refund job uuid is the idempotency key');
+ assert.equal(calls[0].init.headers['x-idempotency-key'],idempotencyKey(ORDER,'refund'+REFUND_JOB));
 });
 
 test('the webhook route verifies, re-reads and captures through the shared RPC',()=>{
@@ -276,4 +282,13 @@ test('the server adapter is never imported into a client bundle',()=>{
   return /^['"]use client['"]/.test(src.trimStart())&&/from '[^']*cashfree-checkout'/.test(src);
  });
  assert.deepEqual(offenders,[],'cashfree-checkout must stay server-side');
+});
+
+test('UUID idempotency keys retain distinct refund suffixes and previews fail closed',()=>{
+ assert.equal(idempotencyKey(ORDER,'create'),ORDER);
+ assert.equal(idempotencyKey(ORDER,'refund'+REFUND_JOB),REFUND_JOB);
+ assert.notEqual(idempotencyKey(ORDER,'refund'+REFUND_JOB.slice(0,-1)+'1'),REFUND_JOB);
+ const live={CASHFREE_CLIENT_ID:'fixture',CASHFREE_CLIENT_SECRET:'fixture',CASHFREE_CHECKOUT_ENABLED:'true',CASHFREE_PRODUCTION_APPROVED:'true'};
+ assert.equal(checkoutMode({...live,VERCEL_ENV:'preview'}),'disabled');
+ assert.equal(checkoutMode({...live,PT_PRIVATE_PREVIEW:'true'}),'disabled');
 });

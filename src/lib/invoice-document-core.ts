@@ -13,7 +13,7 @@ export type InvoiceParty = {
   phone?: string | null; email?: string | null;
 };
 export type InvoiceRow = {
-  description: string; sku: string; hsn: string; quantity: number;
+  description: string; warranty?:string; sku: string; hsn: string; quantity: number;
   unitPaise: number; grossPaise: number; discountPaise: number; taxablePaise: number;
   gstPercent: number; cgstPaise: number; sgstPaise: number; igstPaise: number; amountPaise: number;
 };
@@ -114,6 +114,7 @@ export function invoiceDocument(
     const grossPaise = unitPaise * quantity;
     return {
       description: String(item.name),
+      warranty: warrantyText(item.warranty_terms,quantity),
       sku: String(item.sku),
       hsn: String(item.hsn),
       quantity,
@@ -215,4 +216,16 @@ export function invoiceDocument(
     },
     thankYou: INVOICE_THANK_YOU,
   };
+}
+
+export function warrantyText(terms:unknown,quantity:number){
+ if(!Array.isArray(terms)||!terms.length)return undefined;
+ let units=0;
+ const parts=[];
+ for(const term of terms){
+  if(!Number.isInteger(term?.quantity)||term.quantity<1||!Number.isInteger(term.months)||term.months<0||term.months>600)return undefined;
+  units+=term.quantity;
+  parts.push((terms.length===1?'':term.quantity+' x ')+(term.months===0?'no warranty':term.months+' month'+(term.months===1?'':'s')));
+ }
+ return units===quantity?'Warranty: '+parts.join(', '):undefined;
 }

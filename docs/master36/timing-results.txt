@@ -1,0 +1,16 @@
+Master 35
+0 {'small': True, 'hero': 861, 'splash': 1045, 'clear': 3411}
+1 {'small': True, 'hero': 693, 'splash': 843, 'clear': 3210}
+2 {'small': True, 'hero': 690, 'splash': 873, 'clear': 3240}
+3 {'small': True, 'hero': 675, 'splash': 859, 'clear': 3192}
+4 {'small': True, 'hero': 671, 'splash': 821, 'clear': 3188}
+5 {'small': True, 'hero': 673, 'splash': 806, 'clear': 3173}
+medians {'hero': 675, 'splash': 843, 'clear': 3192}
+Master 36
+0 {'hero': 554, 'splash': 554, 'clear': 1304}
+1 {'hero': 437, 'splash': 437, 'clear': 1154}
+2 {'hero': 404, 'splash': 404, 'clear': 1121}
+3 {'hero': 381, 'splash': 381, 'clear': 1098}
+4 {'hero': 411, 'splash': 411, 'clear': 1127}
+5 {'hero': 373, 'splash': 373, 'clear': 1106}
+medians {'hero': 404, 'splash': 404, 'clear': 1121}

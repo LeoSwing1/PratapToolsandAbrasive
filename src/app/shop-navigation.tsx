@@ -23,7 +23,7 @@ export default function ShopNavigation({taxonomy:t,counts}:{taxonomy:Taxonomy;co
  return <>
   <button type="button" className="pt-menu-button" aria-label="Open shop navigation" aria-haspopup="dialog"
    onClick={()=>menu.current?.showModal()}>
-   <span aria-hidden="true">☰</span> All Categories
+   <Icon name="menu" size={23}/><span className="pt-menu-text">All Categories</span>
   </button>
   <dialog ref={menu} className="pt-shop-menu ap-sheet" aria-label="Shop by brand or category"
    onClose={()=>setExpanded(null)} onClick={e=>{if(e.target===e.currentTarget)close()}}>

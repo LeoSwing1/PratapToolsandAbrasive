@@ -4,9 +4,10 @@ import {readFileSync} from 'node:fs';
 import {prepaidAvailable,selectedPrepaidProvider} from '../src/lib/cashfree-lab-core.ts';
 import {launchChecks} from '../src/lib/launch-core.ts';
 const razor={RAZORPAY_KEY_ID:'rzp_test_example',RAZORPAY_KEY_SECRET:'example',RAZORPAY_WEBHOOK_SECRET:'example'};
-test('Cashfree selection never authorizes Razorpay commerce even with legacy credentials',()=>{
+test('Razorpay is removed, so no environment selects it and legacy credentials authorize nothing',()=>{
  for(const e of [{...razor,CHECKOUT_PREPAID_PROVIDER:'cashfree'},{...razor,CASHFREE_SANDBOX_CLIENT_ID:'TESTexample'},{...razor,CHECKOUT_PREPAID_PROVIDER:'unknown'}])assert.equal(prepaidAvailable(e),false);
- assert.equal(prepaidAvailable({...razor,CHECKOUT_PREPAID_PROVIDER:'razorpay'}),true);
+ assert.equal(prepaidAvailable({...razor,CHECKOUT_PREPAID_PROVIDER:'razorpay'}),false);
+ assert.equal(selectedPrepaidProvider({...razor,CHECKOUT_PREPAID_PROVIDER:'razorpay'}),'cashfree','Cashfree is the only provider this platform contains');
  assert.equal(selectedPrepaidProvider({CASHFREE_SANDBOX_CLIENT_ID:'TESTexample'}),'cashfree');
 });
 test('launch page and terminal activation share checkout provider gate',()=>{

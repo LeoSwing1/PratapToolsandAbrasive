@@ -21,7 +21,9 @@ import type {Taxonomy} from '../lib/discovery-core';
    come from the published catalogue; nothing here is padded with invented entries. */
 
 export type MenuProduct={id:string;name:string;price_paise:number;image?:string};
+import {referenceCategory,type PublicReference} from '../lib/reference-discovery';
 export type MenuCounts={
+ references?: PublicReference[];
  categories:Record<string,number>;
  brands:Record<string,number>;
  featured?:Record<string,MenuProduct[]>;
@@ -150,7 +152,9 @@ export default function MegaMenu({taxonomy,counts,maxCategories=6}:Props){
  const categoryPanel=(id:string,name:string,slug:string)=>{
   const kids=children(id);
   const art=artwork(name);
-  return <div className="ap-mega-grid" data-lean={kids.length===0&&featured(id).length===0}>
+  const models=catCount(id)===0 ? counts?.references?.filter(r=>referenceCategory(r,slug))??[] : [];
+  return <div className="ap-mega-grid"
+ data-lean={kids.length===0&&featured(id).length===0}>
    <div className="ap-mega-main">
     {kids.length>0&&<section className="ap-mega-subs">
      <h4>Sub-categories</h4>
@@ -161,11 +165,17 @@ export default function MegaMenu({taxonomy,counts,maxCategories=6}:Props){
      </div>
     </section>}
     {productStrip(id,name)}
-    {kids.length===0&&featured(id).length===0&&
+    {models.length>0&&<section className="pt-model-menu">
+     <h4>{name} · {models.length} {models.length===1?'model':'models'}</h4>
+     <div>{models.slice(0,4).map(r=><Link key={r.id} href={r.productHref||'/reference-catalogue?'+new URLSearchParams({brand:r.brand,q:r.model})} onClick={()=>close()}>
+      <strong>{r.brand} {r.model}</strong><span>{r.name}</span>
+     </Link>)}</div>
+    </section>}
+    {!models.length&&kids.length===0&&featured(id).length===0&&
      <p className="ap-mega-note">
       {catCount(id)>0
        ?`${catCount(id)} ${catCount(id)===1?'product':'products'} listed in ${name}.`
-       :`${name} listings open as soon as the first product is published.`}
+       :`${name} are currently unavailable online.`}
      </p>}
    </div>
    <div className="ap-mega-rail">
@@ -174,7 +184,7 @@ export default function MegaMenu({taxonomy,counts,maxCategories=6}:Props){
      <span>{name}</span>
     </Link>}
     {sideActions({href:'/shop/category/'+slug,
-      label:catCount(id)>0?`View all ${name} (${catCount(id)})`:`View all ${name}`})}
+      label:models.length?'Browse '+name+' models':catCount(id)>0?`View all ${name} (${catCount(id)})`:`View all ${name}`})}
    </div>
   </div>;
  };

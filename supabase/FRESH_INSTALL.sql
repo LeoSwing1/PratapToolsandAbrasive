@@ -2,7 +2,7 @@
 -- Run once. No business data, products, admin accounts, approved prices or credentials are invented.
 begin;
 set local search_path=public;
-do $$ declare t text; begin foreach t in array array['admins','products','orders','order_items','jobs','delivery_zones','carts','order_documents','payment_events','commerce_settings','shipments','shipment_packages','billing_settings','invoice_counters','invoices','print_jobs','payment_reviews','operation_signals','storefront_content','stock_adjustments','product_reviews','automation_settings','fulfillment_approvals','automation_runs','automation_audit','billing_destinations','owner_alerts','payment_reconciliation','finance_entries','return_requests','refund_jobs','commerce_audit','shipment_status_events','operations_lane','fulfillment_rules','fulfillment_checks','catalogue_signals','customer_carts','customer_sync_signals','storefront_campaigns','category_artwork','customer_wishlist','customer_addresses','business_pages','newsletter_subscriptions','customer_content_audit','coupons','bank_statement_lines','staff_access','cart_reminder_preferences','cart_reminder_jobs','owner_whatsapp_jobs','reverse_shipments','owner_daily_reports','customer_whatsapp_preferences','customer_whatsapp_jobs','mixed_package_profiles','bank_settlement_batches','bank_settlement_allocations','credit_notes','credit_note_counters','staff_stock_requests','training_runs','training_events','shop_brands','shop_categories','catalogue_reviews','product_costs','pricing_audit','print_devices','inventory_hourly_reports','courier_preference','stock_receipts','stock_receipt_costs','stock_thresholds','offline_prices','merchant_profile','merchant_provider_review','merchant_review_audit','inventory_lots','inventory_lot_movements','print_policy','printer_profiles','print_submission_attempts','print_health_reports','marketplace_settings','marketplace_revisions','shop_combos','campaign_revisions','product_relationships','auth_recovery_limits','auth_security_events','employee_invitations','guest_cart_merges','catalogue_references','cashfree_sandbox_runs','shiprocket_cod_remittance_evidence','guest_tracking_limits','suppliers','supplier_purchases','supplier_purchase_lines'] loop if to_regclass('public.'||t) is not null then raise exception 'Pratap Tools table already exists: %. Use incremental migrations instead.',t; end if; end loop; end $$;
+do $$ declare t text; begin foreach t in array array['admins','products','orders','order_items','jobs','delivery_zones','carts','order_documents','payment_events','commerce_settings','shipments','shipment_packages','billing_settings','invoice_counters','invoices','print_jobs','payment_reviews','operation_signals','storefront_content','stock_adjustments','product_reviews','automation_settings','fulfillment_approvals','automation_runs','automation_audit','billing_destinations','owner_alerts','payment_reconciliation','finance_entries','return_requests','refund_jobs','commerce_audit','shipment_status_events','operations_lane','fulfillment_rules','fulfillment_checks','catalogue_signals','customer_carts','customer_sync_signals','storefront_campaigns','category_artwork','customer_wishlist','customer_addresses','business_pages','newsletter_subscriptions','customer_content_audit','coupons','bank_statement_lines','staff_access','cart_reminder_preferences','cart_reminder_jobs','owner_whatsapp_jobs','reverse_shipments','owner_daily_reports','customer_whatsapp_preferences','customer_whatsapp_jobs','mixed_package_profiles','bank_settlement_batches','bank_settlement_allocations','credit_notes','credit_note_counters','staff_stock_requests','training_runs','training_events','shop_brands','shop_categories','catalogue_reviews','product_costs','pricing_audit','print_devices','inventory_hourly_reports','courier_preference','stock_receipts','stock_receipt_costs','stock_thresholds','offline_prices','merchant_profile','merchant_provider_review','merchant_review_audit','inventory_lots','inventory_lot_movements','print_policy','printer_profiles','print_submission_attempts','print_health_reports','marketplace_settings','marketplace_revisions','shop_combos','campaign_revisions','product_relationships','auth_recovery_limits','auth_security_events','employee_invitations','guest_cart_merges','catalogue_references','cashfree_sandbox_runs','shiprocket_cod_remittance_evidence','guest_tracking_limits','suppliers','supplier_purchases','supplier_purchase_lines','invoice_deliveries'] loop if to_regclass('public.'||t) is not null then raise exception 'Pratap Tools table already exists: %. Use incremental migrations instead.',t; end if; end loop; end $$;
 
 -- ===== 001_foundation.sql =====
 create table public.admins(user_id uuid primary key references auth.users(id) on delete cascade);
@@ -3534,5 +3534,352 @@ grant execute on function public.commission_catalogue_references(uuid,text[]),
  public.bulk_update_product_commercials(uuid,jsonb),
  public.publish_commissioned_products(uuid,text[]),
  public.commissioning_status() to service_role;
+
+-- ===== 064_lot_hsn_and_invoice_delivery.sql =====
+-- Master 36, two business rules the owner described.
+--
+-- 1. HSN belongs to a lot, not permanently to a product.
+--    Every piece in one lot shares an HSN. The next lot of the same drill can be classified
+--    differently, so once a product sells out, the HSN must be confirmed again before the next
+--    lot is received rather than silently inherited from the lot that just ended.
+--
+-- 2. A customer's GST invoice can be downloaded or emailed, and the business needs to know which
+--    happened. "Was it sent?" and "did they open it?" are different questions and are recorded
+--    separately.
+
+-- ── 1. Per-lot HSN ──────────────────────────────────────────────────────────
+alter table public.products
+ add column hsn_needs_confirmation boolean not null default false,
+ add column hsn_confirmed_at timestamptz,
+ add column last_sold_out_at timestamptz;
+
+comment on column public.products.hsn_needs_confirmation is
+ 'Set when the product sells out. The next lot must confirm its own HSN before it is received.';
+
+create index products_hsn_confirmation_idx on public.products(hsn_needs_confirmation)
+ where hsn_needs_confirmation;
+
+/* Stock reaching zero ends a lot. The next lot is a new classification decision, so the flag is
+   raised here rather than in application code: every path that moves stock goes through this
+   table, so none of them can forget. */
+create function public.flag_hsn_on_stock_out() returns trigger language plpgsql
+ set search_path = public as $$
+begin
+ if coalesce(old.stock, 0) > 0 and coalesce(new.stock, 0) <= 0 then
+  new.hsn_needs_confirmation := true;
+  new.last_sold_out_at := now();
+ end if;
+ return new;
+end $$;
+
+create trigger products_hsn_on_stock_out before update of stock on public.products
+ for each row execute function public.flag_hsn_on_stock_out();
+
+/* Confirming the HSN for an incoming lot. Supplying the same code as last time is a legitimate
+   answer — the point is that someone decided, not that the value changed. */
+create function public.confirm_lot_hsn(who uuid, target uuid, code text, rate_bps integer)
+ returns void language plpgsql set search_path = public as $$
+begin
+ if not exists (select 1 from admins where user_id = who) then raise exception 'Forbidden'; end if;
+ if code !~ '^[0-9]{4,8}$' then raise exception 'An HSN code is 4 to 8 digits'; end if;
+ if rate_bps is null or rate_bps < 0 or rate_bps > 5000 then raise exception 'GST rate is out of range'; end if;
+
+ update products set hsn = code, gst_bps = rate_bps,
+  hsn_needs_confirmation = false, hsn_confirmed_at = now()
+ where id = target;
+ if not found then raise exception 'Product not found'; end if;
+
+ insert into commerce_audit(actor, action, detail)
+  values (who, 'lot_hsn_confirmed', jsonb_build_object('product', target, 'hsn', code, 'gst_bps', rate_bps));
+end $$;
+
+-- ── 2. Invoice delivery and download ────────────────────────────────────────
+create table public.invoice_deliveries (
+ order_id uuid primary key references public.orders(id) on delete cascade,
+ emailed_at timestamptz,
+ email_to text,
+ email_attempts integer not null default 0,
+ last_email_error text,
+ first_downloaded_at timestamptz,
+ last_downloaded_at timestamptz,
+ download_count integer not null default 0,
+ updated_at timestamptz not null default now()
+);
+
+comment on table public.invoice_deliveries is
+ 'Whether a customer GST invoice was emailed and whether the customer actually downloaded it.';
+
+alter table public.invoice_deliveries enable row level security;
+revoke all on public.invoice_deliveries from anon, authenticated;
+grant select, insert, update on public.invoice_deliveries to service_role;
+
+/* Called when the customer actually fetches the PDF. Counting downloads separately from sends is
+   the point: an email that was delivered but never opened is not the same as a collected
+   invoice. */
+create function public.record_invoice_download(oid uuid) returns void
+ language plpgsql set search_path = public as $$
+begin
+ insert into invoice_deliveries(order_id, first_downloaded_at, last_downloaded_at, download_count)
+  values (oid, now(), now(), 1)
+ on conflict (order_id) do update set
+  first_downloaded_at = coalesce(invoice_deliveries.first_downloaded_at, now()),
+  last_downloaded_at = now(),
+  download_count = invoice_deliveries.download_count + 1,
+  updated_at = now();
+end $$;
+
+create function public.record_invoice_email(oid uuid, recipient text, failure text default null)
+ returns void language plpgsql set search_path = public as $$
+begin
+ insert into invoice_deliveries(order_id, emailed_at, email_to, email_attempts, last_email_error)
+  values (oid, case when failure is null then now() end, recipient, 1, failure)
+ on conflict (order_id) do update set
+  emailed_at = case when failure is null then now() else invoice_deliveries.emailed_at end,
+  email_to = coalesce(recipient, invoice_deliveries.email_to),
+  email_attempts = invoice_deliveries.email_attempts + 1,
+  last_email_error = failure,
+  updated_at = now();
+end $$;
+
+revoke all on function public.confirm_lot_hsn(uuid,uuid,text,integer),
+ public.record_invoice_download(uuid), public.record_invoice_email(uuid,text,text),
+ public.flag_hsn_on_stock_out()
+ from public, anon, authenticated;
+grant execute on function public.confirm_lot_hsn(uuid,uuid,text,integer),
+ public.record_invoice_download(uuid), public.record_invoice_email(uuid,text,text) to service_role;
+
+-- ===== 065_invoice_warranty_and_drafts.sql =====
+-- Snapshot warranty terms only when every unit is accounted for by an approved purchase.
+-- An older, untracked lot has unknown terms. Never infer those from a newer purchase.
+create index if not exists supplier_purchase_receipt_lookup on public.supplier_purchase_lines(receipt_id)
+ where receipt_id is not null;
+
+create function public.snapshot_lot_warranty() returns trigger language plpgsql set search_path=public as $$
+declare item jsonb; result jsonb := '[]'; terms jsonb; pieces integer; covered integer;
+begin
+ if jsonb_typeof(new.snapshot->'items') is distinct from 'array' then return new; end if;
+ for item in select value from jsonb_array_elements(new.snapshot->'items') loop
+  item := item - 'warranty_terms';
+  select sum(n),sum(n) filter(where months is not null),
+   jsonb_agg(jsonb_build_object('quantity',n,'months',months) order by months)
+   into pieces,covered,terms from (
+    select pl.warranty_months months, sum(m.quantity) n
+    from inventory_lot_movements m join inventory_lots l on l.id=m.lot_id
+    left join (supplier_purchase_lines pl join supplier_purchases sp
+      on sp.id=pl.purchase_id and sp.status='approved')
+     on pl.receipt_id=l.receipt_id and pl.product_id=m.product_id
+    where m.order_id=new.order_id and m.kind='reserve' and m.product_id::text=item->>'product_id'
+     and not exists(select 1 from inventory_lot_movements r where r.reverses_id=m.id)
+    group by pl.warranty_months
+   ) groups_by_term;
+  if covered=pieces and pieces=(item->>'quantity')::integer then
+   item:=item||jsonb_build_object('warranty_terms',terms);
+  end if;
+  result:=result||jsonb_build_array(item);
+ end loop;
+ new.snapshot:=jsonb_set(new.snapshot,'{items}',result);
+ return new;
+end $$;
+create trigger invoice_warranty before insert on public.invoices for each row execute function public.snapshot_lot_warranty();
+
+-- Receiving approval already verifies tax classification against the locked product.
+create function public.complete_receipt_confirmation() returns trigger language plpgsql set search_path=public as $$
+begin
+ if old.status='pending' and new.status='approved' and new.hsn ~ '^[0-9]{4,8}$' then
+  update products set hsn_needs_confirmation=false,hsn_confirmed_at=now()
+   where id=new.product_id and hsn=new.hsn and gst_bps=new.gst_bps and stock>0;
+ end if;
+ return new;
+end $$;
+create trigger receipt_confirmation after update of status on public.stock_receipts
+ for each row execute function public.complete_receipt_confirmation();
+revoke execute on function public.snapshot_lot_warranty(),public.complete_receipt_confirmation() from public,anon,authenticated;
+
+-- Commissioning imports are draft-only. A stale export must not change a published listing.
+create or replace function public.bulk_update_product_commercials(who uuid, rows jsonb)
+ returns jsonb language plpgsql set search_path = public as $$
+-- target_sku, not sku: a variable named after the column makes the lookup ambiguous.
+declare updated int := 0; missing int := 0; row jsonb; target uuid; target_sku text;
+begin
+ if not exists (select 1 from admins where user_id = who) then raise exception 'Forbidden'; end if;
+ if jsonb_typeof(rows) is distinct from 'array' then raise exception 'A list of rows is required'; end if;
+ if jsonb_array_length(rows) > 1000 then raise exception 'At most 1000 rows at a time'; end if;
+
+ for row in select * from jsonb_array_elements(rows) loop
+  target_sku := upper(trim(row->>'sku'));
+  select p.id into target from products p where upper(p.sku) = target_sku and not p.active for update;
+  if target is null then missing := missing + 1; continue; end if;
+
+  update products set
+   name = coalesce(nullif(trim(row->>'name'),''), name),
+   description = coalesce(row->>'description', description),
+   hsn = coalesce(nullif(trim(row->>'hsn'),''), hsn),
+   gst_bps = coalesce((row->>'gst_bps')::int, gst_bps),
+   price_paise = coalesce((row->>'price_paise')::bigint, price_paise),
+   reference_mrp_paise = coalesce((row->>'mrp_paise')::bigint, reference_mrp_paise),
+   model_number = coalesce(nullif(trim(row->>'model_number'),''), model_number),
+   category = coalesce(nullif(trim(row->>'category'),''), category),
+   subcategory = coalesce(nullif(trim(row->>'subcategory'),''), subcategory)
+  where id = target;
+  updated := updated + 1;
+ end loop;
+
+ insert into commerce_audit(actor, action, detail)
+  values (who, 'bulk_commercial_update', jsonb_build_object('updated', updated, 'unmatched', missing));
+ return jsonb_build_object('updated', updated, 'unmatched', missing);
+end $$;
+-- Bind only owner-selected drafts. The exact SKU, model and active brand must all agree.
+create function public.classify_commissioned_drafts(who uuid, selection text[], category_target uuid)
+returns integer language plpgsql set search_path=public as $$
+declare prod products%rowtype; ref catalogue_references%rowtype; brand_target uuid;
+ cat shop_categories%rowtype; parent_name text; changed integer:=0;
+begin
+ if not exists(select 1 from admins where user_id=who) then raise exception 'Forbidden';end if;
+ if coalesce(cardinality(selection),0) not between 1 and 500 then raise exception 'Choose 1 to 500 drafts';end if;
+ select * into cat from shop_categories where id=category_target and active;
+ if not found then raise exception 'Choose an active category';end if;
+ if cat.parent_id is not null then
+  select name into parent_name from shop_categories where id=cat.parent_id and active;
+  if not found then raise exception 'Parent category is inactive';end if;
+ end if;
+ for prod in select * from products where sku=any(selection) and not active and commissioned_from is not null order by id for update loop
+  select * into ref from catalogue_references where candidate_key=prod.commissioned_from
+   and proposed_sku=prod.sku and lower(trim(model))=lower(trim(prod.model_number)) for share;
+  if not found then raise exception 'Check model and SKU for %',prod.sku;end if;
+  select id into brand_target from shop_brands where active and lower(trim(name))=lower(trim(ref.brand));
+  if not found then raise exception 'Create or activate the brand for %',prod.sku;end if;
+  if prod.brand_id is not null and prod.brand_id<>brand_target then raise exception 'Check brand for %',prod.sku;end if;
+  insert into catalogue_reviews(candidate_key,product_id,stage,updated_by)
+   values(ref.candidate_key,prod.id,'awaiting_tax_shipping',who)
+   on conflict(candidate_key) do update set product_id=excluded.product_id,stage=excluded.stage,updated_by=who,updated_at=now()
+   where catalogue_reviews.stage not in ('published','archived') and
+    (catalogue_reviews.product_id is null or catalogue_reviews.product_id=prod.id);
+  if not found then raise exception 'Review link unavailable for %',prod.sku;end if;
+  update products set brand_id=brand_target,category_id=cat.id,category=coalesce(parent_name,cat.name),
+   subcategory=case when parent_name is null then '' else cat.name end where id=prod.id;
+  changed:=changed+1;
+ end loop;
+ if changed<>cardinality(selection) then raise exception 'Some drafts have changed. Refresh and retry';end if;
+ insert into commerce_audit(actor,action,detail) values(who,'commissioned_classification',jsonb_build_object('skus',selection,'category',cat.id));
+ return changed;
+end $$;
+revoke execute on function public.classify_commissioned_drafts(uuid,text[],uuid) from public,anon,authenticated;
+grant execute on function public.classify_commissioned_drafts(uuid,text[],uuid) to service_role;
+
+-- Keep all activation paths subject to the existing linked catalogue approval trigger.
+create function public.require_commission_link() returns trigger language plpgsql set search_path=public as $$
+begin
+ if new.active and not old.active and new.commissioned_from is not null and not exists(
+  select 1 from catalogue_reviews rv join catalogue_references r on r.candidate_key=rv.candidate_key
+   join shop_brands b on b.id=new.brand_id and b.active and lower(trim(b.name))=lower(trim(r.brand))
+  where rv.product_id=new.id and r.candidate_key=new.commissioned_from and r.proposed_sku=new.sku
+    and lower(trim(new.model_number))=lower(trim(r.model)) and rv.stage in ('ready_for_approval','published')
+ ) then raise exception 'Confirm the draft brand, SKU, model and category before publication';end if;
+ return new;
+end $$;
+revoke execute on function public.require_commission_link() from public,anon,authenticated;
+create trigger commissioned_link_check before update of active on public.products for each row execute function public.require_commission_link();
+
+create or replace function public.publish_commissioned_products(who uuid, skus text[])
+ returns jsonb language plpgsql set search_path = public as $$
+declare published int := 0; blocked jsonb := '[]'::jsonb; p products%rowtype; reasons text[];
+begin
+ if not exists (select 1 from admins where user_id = who) then raise exception 'Forbidden'; end if;
+ if skus is null or array_length(skus, 1) is null then raise exception 'Select at least one product'; end if;
+
+ for p in select * from products where not active and upper(sku) = any (select upper(unnest(skus))) for update loop
+  reasons := array[]::text[];
+  if coalesce(p.price_paise, 0) <= 0 then reasons := array_append(reasons, 'no selling price'); end if;
+  if p.hsn is null or p.hsn !~ '^[0-9]{4,8}$' then reasons := array_append(reasons, 'no valid HSN code'); end if;
+  if coalesce(p.gst_bps, 0) <= 0 then reasons := array_append(reasons, 'no GST rate'); end if;
+  if coalesce(p.stock, 0) <= 0 then reasons := array_append(reasons, 'no stock received'); end if;
+
+  if p.commissioned_from is not null then
+   if not exists(select 1 from catalogue_reviews where candidate_key=p.commissioned_from and product_id=p.id
+     and stage in ('awaiting_tax_shipping','ready_for_approval')) then reasons:=array_append(reasons,'review brand and category');end if;
+   if coalesce(cardinality(p.gallery),0)=0 then reasons:=array_append(reasons,'no approved product photograph');end if;
+  end if;
+  if array_length(reasons, 1) is null then
+   if p.commissioned_from is not null then perform approve_handover_publication(p.id,who);end if;
+   update products set active = true, published_at = coalesce(published_at, now()) where id = p.id;
+   published := published + 1;
+  else
+   blocked := blocked || jsonb_build_object('sku', p.sku, 'reasons', to_jsonb(reasons));
+  end if;
+ end loop;
+
+ insert into commerce_audit(actor, action, detail)
+  values (who, 'commissioned_publish', jsonb_build_object('published', published, 'blocked', jsonb_array_length(blocked)));
+ return jsonb_build_object('published', published, 'blocked', blocked);
+end $$;
+-- Receiving never skips the dedicated owner publication step for commissioned products.
+create or replace function public.approve_supplier_purchase(who uuid, pid uuid, publish boolean default true)
+ returns jsonb language plpgsql set search_path = public as $$
+declare
+ state text; line supplier_purchase_lines%rowtype; target uuid; rid uuid;
+ created int := 0; replenished int := 0; published int := 0; landed bigint;
+begin
+ if not exists (select 1 from admins where user_id = who) then raise exception 'Forbidden'; end if;
+ select status into state from supplier_purchases where id = pid for update;
+ if state is distinct from 'submitted' then raise exception 'Only a submitted purchase can be approved'; end if;
+
+ for line in select * from supplier_purchase_lines where purchase_id = pid order by created_at loop
+  target := line.product_id;
+
+  if target is null then
+   select id into target from products where lower(sku) = lower(line.sku);
+  end if;
+
+  if target is null then
+   -- A new product starts unpublished with no stock; stock arrives through the receipt below.
+   insert into products(sku, name, description, price_paise, stock, active, category, subcategory,
+    gst_bps, hsn, model_number, reference_mrp_paise)
+   values (line.sku, line.name, '', line.selling_price_paise, 0, false,
+    nullif(line.category,''), coalesce(nullif(line.subcategory,''),''),
+    line.gst_bps, line.hsn, coalesce(nullif(line.model_number,''),''), line.mrp_paise)
+   returning id into target;
+   created := created + 1;
+  else
+   -- Replenishment: keep the listing, refresh price and tax classification from this purchase.
+   update products set price_paise = line.selling_price_paise,
+    reference_mrp_paise = coalesce(line.mrp_paise, reference_mrp_paise),
+    hsn = line.hsn, gst_bps = line.gst_bps
+   where id = target;
+   replenished := replenished + 1;
+  end if;
+
+  update supplier_purchase_lines set product_id = target where id = line.id;
+
+  -- stock_receipts.id carries no default, so it is generated here rather than relied upon.
+  insert into stock_receipts(id, product_id, supplier, lot_reference, purchase_date, quantity,
+   hsn, gst_bps, requested_by, status)
+  select gen_random_uuid(), target, s.name, line.lot_reference, p.invoice_date, line.quantity,
+   line.hsn, line.gst_bps, who, 'pending'
+  from supplier_purchases p join suppliers s on s.id = p.supplier_id
+  where p.id = pid
+  returning id into rid;
+
+  update supplier_purchase_lines set receipt_id = rid where id = line.id;
+
+  -- Landed cost per piece: the invoice price plus this line's share of freight.
+  landed := line.unit_cost_paise + (line.freight_paise / greatest(line.quantity, 1));
+  perform review_stock_receipt(who, rid, true, landed, line.gst_bps);
+
+  if publish and line.selling_price_paise > 0 and line.hsn is not null then
+   update products set active = true, published_at = coalesce(published_at, now())
+    where id = target and stock > 0 and commissioned_from is null;
+   if found then published := published + 1; end if;
+  end if;
+ end loop;
+
+ update supplier_purchases set status = 'approved', reviewed_by = who, reviewed_at = now() where id = pid;
+ insert into commerce_audit(actor, action, detail)
+  values (who, 'supplier_purchase_approved',
+   jsonb_build_object('purchase', pid, 'created', created, 'replenished', replenished, 'published', published));
+
+ return jsonb_build_object('purchase', pid, 'products_created', created,
+  'products_replenished', replenished, 'products_published', published);
+end $$;
+notify pgrst,'reload schema';
 
 commit;
