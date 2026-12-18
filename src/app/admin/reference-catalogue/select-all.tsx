@@ -1,2 +1,0 @@
-'use client';
-export default function SelectAll(){function select(checked:boolean){document.querySelectorAll<HTMLInputElement>('input[form="reference-visibility"][name="id"]').forEach(el=>{el.checked=checked})}return <div style={{display:'flex',gap:8,flexWrap:'wrap'}}><button type="button" onClick={()=>select(true)}>Select all filtered models</button><button type="button" onClick={()=>select(false)}>Clear selection</button></div>}
