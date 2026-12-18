@@ -6,7 +6,7 @@ import {
 } from '../../../../lib/purchase-entry-core';
 
 export type KnownProduct = {
-  id: string; sku: string; name: string; hsn: string | null; hsn_needs_confirmation:boolean; gst_bps: number | null;
+  id: string; sku: string; name: string; hsn: string | null; gst_bps: number | null;
   price_paise: number; stock: number; model_number: string; category: string | null;
 };
 export type KnownSupplier = {id: string; name: string; gstin: string | null; phone: string; address: string};
@@ -17,7 +17,7 @@ const toPaise = (rupees: string) => rupees.trim() === '' ? '' : String(Math.roun
 
 const blankLine = (): PurchaseLineInput => ({
   sku: '', name: '', brand: '', category: '', subcategory: '', model_number: '',
-  hsn: '', gst_bps: '', lot_reference: '', quantity: '', unit_cost_paise: '', freight_paise: '0',
+  hsn: '', gst_bps: 1800, lot_reference: '', quantity: '', unit_cost_paise: '', freight_paise: '0',
   mrp_paise: '', selling_price_paise: '', weight_grams: '', warranty_months: '', product_id: null,
 });
 
@@ -60,8 +60,7 @@ export default function PurchaseWorkspace({
     if (!product) {setLine(index, {product_id: null}); return;}
     setLine(index, {
       product_id: product.id, sku: product.sku, name: product.name,
-      hsn: product.hsn_needs_confirmation?'':product.hsn??'',
-      gst_bps: product.hsn_needs_confirmation?'':product.gst_bps||'',
+      hsn: product.hsn ?? '', gst_bps: product.gst_bps ?? 1800,
       model_number: product.model_number ?? '', category: product.category ?? '',
       selling_price_paise: product.price_paise ? String(product.price_paise) : '',
     });
@@ -81,7 +80,7 @@ export default function PurchaseWorkspace({
     if (then !== 'submit') {setMessage({kind: 'ok', text: 'Draft saved. You can come back to it later.'}); return;}
     const submitted = await submitAction(result.id);
     setMessage(submitted.ok
-      ? {kind: 'ok', text: 'Submitted for approval. The owner can receive stock and choose whether to publish.'}
+      ? {kind: 'ok', text: 'Submitted for approval. Approving it will receive the stock and publish the products.'}
       : {kind: 'error', text: submitted.error ?? 'The purchase could not be submitted.'});
   });
 
@@ -160,12 +159,10 @@ export default function PurchaseWorkspace({
               <input value={line.model_number ?? ''} onChange={e => setLine(index, {model_number: e.target.value})}/>
             </label>
             <label>HSN
-              {products.find(p=>p.id===line.product_id)?.hsn_needs_confirmation&&<small>Previous lot sold out. Confirm HSN and GST from this invoice.</small>}
               <input value={line.hsn ?? ''} onChange={e => setLine(index, {hsn: e.target.value})} placeholder="84672900"/>
             </label>
             <label>GST rate
-              <select value={String(line.gst_bps ?? '')} onChange={e => setLine(index, {gst_bps: e.target.value===''?'':Number(e.target.value)})}>
-                <option value="">Select GST</option>
+              <select value={String(line.gst_bps ?? 1800)} onChange={e => setLine(index, {gst_bps: Number(e.target.value)})}>
                 {GST_RATES_BPS.map(bps => <option key={bps} value={bps}>{bps / 100}%</option>)}
               </select>
             </label>
@@ -241,7 +238,8 @@ export default function PurchaseWorkspace({
         {problems.length} item{problems.length === 1 ? '' : 's'} need attention
       </button>}
       <p className="pt-purchase-note">
-        Approving a submitted purchase receives stock into FIFO lots. Publish catalogue drafts separately under Products → Commissioning. Previously published listings remain live.
+        Approving a submitted purchase receives the stock into FIFO lots and publishes each product
+        that has a selling price, an HSN code and stock. Nothing is published before that.
       </p>
     </section>
 

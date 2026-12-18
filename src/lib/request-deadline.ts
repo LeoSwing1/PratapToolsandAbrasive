@@ -39,55 +39,23 @@ export function withDeadline(
 ): typeof fetch {
   return async function deadlineFetch(input: RequestInfo | URL, init?: RequestInit) {
     const controller = new AbortController();
-    const caller = init?.signal ?? (input instanceof Request ? input.signal : null);
-    if (caller?.aborted) return inner(input, init);
+    const caller = init?.signal ?? null;
 
-    // Supabase JSON consumers read after fetch resolves. Keep the original deadline
-    // active until the last byte, including for transports that ignore abort().
-    const onAbort = () => controller.abort(caller?.reason);
-    caller?.addEventListener('abort', onAbort, {once:true});
-    const timer = setTimeout(() => controller.abort(new DatabaseTimeout(ms)), ms);
-    const signal = controller.signal;
-    let abortPending!: () => void;
-    const aborted = new Promise<never>((_,reject) => {
-      abortPending=()=>reject(signal.reason);
-      signal.addEventListener('abort',abortPending,{once:true});
-    });
-    const clear = () => {
-      clearTimeout(timer);
-      caller?.removeEventListener('abort',onAbort);
-      signal.removeEventListener('abort',abortPending);
-    };
+    if (caller?.aborted) return inner(input, init);
+    const onCallerAbort = () => controller.abort(caller?.reason);
+    caller?.addEventListener('abort', onCallerAbort, {once: true});
+
+    let timedOut = false;
+    const timer = setTimeout(() => {timedOut = true; controller.abort();}, ms);
+
     try {
-      const res=await Promise.race([inner(input,{...init,signal}),aborted]);
-      if (!res.body) {clear();return res;}
-      const reader=res.body.getReader();
-      let stop!:()=>void;
-      const finish=()=>{clear();signal.removeEventListener('abort',stop);};
-      const stream=new ReadableStream<Uint8Array>({
-        start(target){
-          stop=()=>{
-            finish();
-            target.error(signal.reason);
-            void reader.cancel(signal.reason).catch(()=>{});
-          };
-          signal.addEventListener('abort',stop,{once:true});
-          if(signal.aborted)stop();
-        },
-        async pull(target){
-          try{
-            const chunk=await reader.read();
-            if(signal.aborted)return;
-            if(chunk.done){finish();target.close();}
-            else target.enqueue(chunk.value);
-          }catch(error){finish();if(!signal.aborted)target.error(error);}
-        },
-        cancel(reason){finish();return reader.cancel(reason);}
-      });
-      return new Response(stream,{headers:res.headers,status:res.status,statusText:res.statusText});
-    } catch(error) {
-      clear();
-      throw signal.aborted?signal.reason:error;
+      return await inner(input, {...init, signal: controller.signal});
+    } catch (error) {
+      if (timedOut) throw new DatabaseTimeout(ms);
+      throw error;
+    } finally {
+      clearTimeout(timer);
+      caller?.removeEventListener('abort', onCallerAbort);
     }
   } as typeof fetch;
 }

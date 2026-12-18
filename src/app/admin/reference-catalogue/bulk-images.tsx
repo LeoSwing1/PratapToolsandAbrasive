@@ -8,7 +8,7 @@ import {matchReferenceImages,missingPhotographs,type ImageModel} from '../../../
 
    This is the existing uploader, extended rather than replaced: same endpoint, same one-image-
    per-model rule, same refusal to publish anything automatically. What is new is folder
-   drag-and-drop, a thumbnail per file, matching on the exact SKU, a per-file
+   drag-and-drop, a thumbnail per file, matching on model number as well as SKU, a per-file
    source override, and a standing queue of the models still without a photograph.
 
    Nothing here invents an image. A file that does not identify exactly one model is listed with
@@ -82,7 +82,7 @@ export default function BulkImages({models}:{models:ImageModel[]}){
   if(busy)return;
   if(!rows.length||!ready){
    show({message:rows.length
-    ?'No selected photographs match an eligible model. Rename each file to its exact proposed SKU and choose the verified files again.'
+    ?'No selected photographs match an eligible model. Rename each file to its proposed SKU or model number and choose the verified files again.'
     :'Choose or drop the exact-model photographs to upload.',target:dropZone.current??fileInput.current});
    return;
   }

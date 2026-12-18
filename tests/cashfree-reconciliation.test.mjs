@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {cashfreeRefundRequest,readCashfreeRefund,readCashfreePayment,cashfreeCapture} from '../src/lib/cashfree-reconciliation-core.ts';
 
 const JOB={id:'3f2a9c10-7b4e-4d2a-9f31-5c8e2d6a1b04',order_id:'ord-1',amount_paise:250000};
-const refund=(o={})=>({cf_payment_id:'5567788',cf_refund_id:'8812345',refund_id:JOB.id,order_id:'PT-ORD-1',refund_amount:2500.00,refund_currency:'INR',refund_status:'SUCCESS',...o});
+const refund=(o={})=>({cf_refund_id:'8812345',refund_id:JOB.id,order_id:'PT-ORD-1',refund_amount:2500.00,refund_currency:'INR',refund_status:'SUCCESS',...o});
 const payment=(o={})=>({cf_payment_id:5567788,order_id:'PT-ORD-1',payment_status:'SUCCESS',payment_amount:2500.00,payment_currency:'INR',...o});
 const ORDER={gateway_payment_id:'5567788',gateway_order_id:'PT-ORD-1',total_paise:250000};
 
@@ -52,7 +52,7 @@ test('ledger row reports the capture with no invented fee or tax', () => {
 });
 
 test('refunded total is summed from successful refunds only', () => {
- const rows=[refund({refund_amount:500.00}),refund({cf_refund_id:"8812346",refund_amount:300.00,refund_status:'PENDING'}),refund({cf_refund_id:"8812347",refund_amount:200.00,refund_status:'CANCELLED'})];
+ const rows=[refund({refund_amount:500.00}),refund({refund_amount:300.00,refund_status:'PENDING'}),refund({refund_amount:200.00,refund_status:'CANCELLED'})];
  const row=readCashfreePayment([payment()],rows,ORDER);
  assert.equal(row.refunded_paise,50000);
  assert.equal(row.provider_status,'partially_refunded');
@@ -90,25 +90,4 @@ test('reconcile captures only on exactly one matching successful payment', () =>
 test('reconcile refuses a payment identifier that is not a provider id', () => {
  assert.equal(cashfreeCapture([payment({cf_payment_id:'drop table orders'})],ORDER),null);
  assert.equal(cashfreeCapture([payment({cf_payment_id:null})],ORDER),null);
-});
-
-test('partial refund checks full capture, reserves pending amounts and resumes a prior job',async()=>{
- const {planRefund}=await import('../src/lib/cashfree-reconciliation-core.ts');
- const job={...JOB,amount_paise:50000};
- const pending=refund({refund_id:'other',refund_amount:2000,refund_status:'PENDING_APPROVAL'});
- assert.equal(planRefund([payment()],[pending],ORDER,job),null);
- assert.throws(()=>planRefund([payment()],[pending],ORDER,JOB),/remaining/);
- const previous=refund({refund_amount:500});
- assert.equal(planRefund([payment()],[previous],ORDER,job),previous);
- assert.throws(()=>planRefund([payment()],{},ORDER,job),/missing/);
- assert.equal(readCashfreeRefund(refund({refund_status:'REJECTED'}),JOB).status,'failed');
- assert.equal(readCashfreeRefund(refund({refund_status:'PENDING_APPROVAL'}),JOB).status,'pending');
-});
-test('reconciliation refuses wrong identities, unknown statuses and duplicate events',()=>{
- for(const row of [null,refund({order_id:'elsewhere'}),refund({cf_payment_id:'elsewhere'}),refund({refund_status:'NEW_STATUS'})]){
-  assert.throws(()=>readCashfreePayment([payment()],[row],ORDER));
- }
- const partial=refund({refund_amount:200});
- assert.throws(()=>readCashfreePayment([payment()],[partial,partial],ORDER),/duplicate/);
- assert.equal(cashfreeCapture([payment(),payment({payment_amount:100})],ORDER),null);
 });

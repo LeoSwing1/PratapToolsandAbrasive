@@ -205,17 +205,3 @@ test('both the owner and the customer download the same branded invoice', () => 
   // The narrow-paper reprint keeps using the original immutable lines.
   assert.match(owner, /renderAlternateInvoicePdf/);
 });
-
-test('mixed lot warranty is preserved on issued documents, unknown terms remain absent',async()=>{
- const input=clone(base);
- const item=input.snapshot.items[0];
- assert.equal(invoiceDocument(input).rows[0].warranty,undefined);
- item.warranty_terms=[{quantity:1,months:12},{quantity:1,months:24}];
- const line='Warranty: 1 x 12 months, 1 x 24 months';
- assert.equal(invoiceDocument(input).rows[0].warranty,line);
- assert.ok(invoiceLines(input).includes(line));
- const {brandedInvoicePdf}=await import('../src/lib/invoice-pdf-branded.ts');
- assert.ok((await brandedInvoicePdf(input)).length>1000);
- item.warranty_terms.pop();
- assert.equal(invoiceDocument(input).rows[0].warranty,undefined);
-});

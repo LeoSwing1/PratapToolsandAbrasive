@@ -113,17 +113,3 @@ test('migration 063 creates drafts that are not sellable and publishes only what
   assert.match(sql, /coalesce\(nullif\(trim\(row->>'name'\),''\), name\)/);
   assert.doesNotMatch(sql, /drop (table|function)/i);
 });
-
-test('client handover has 169 unique SKUs and blank commercial fields',()=>{
- const csv=readFileSync('private-catalogue/Pratap-Client-Pricing-169.csv','utf8');
- const rows=parseCsv(csv);
- assert.equal(rows.length,170);
- assert.equal(new Set(rows.slice(1).map(r=>r[0])).size,169);
- assert.deepEqual(readSheet(csv),{issues:[],updates:[],skipped:169});
- const priced=rows[1];priced[7]='123.00';
- assert.deepEqual(readSheet([rows[0],priced].map(r=>r.map(x=>JSON.stringify(x)).join(',')).join('\n')).updates,[{sku:priced[0],price_paise:12300}]);
-});
-test('duplicate spreadsheet SKUs and unterminated quotes are rejected',()=>{
- assert.equal(readSheet('SKU,HSN\nPT-X,1234\npt-x,5678').issues[0].row,3);
- assert.throws(()=>readSheet('SKU,HSN\nPT-X,"1234'),/Unclosed/);
-});

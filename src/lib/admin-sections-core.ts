@@ -82,7 +82,7 @@ export const ADMIN_SECTIONS:AdminSection[]=[
   tab('Owner alerts & billing','/admin/owner'),
   tab('Notifications','/admin/notifications'),
   tab('Production setup','/admin/launch'),
-
+  tab('Cashfree sandbox lab','/admin/cashfree-sandbox'),
   tab('Workflow test lab','/admin/workflow-test')]},
 ];
 

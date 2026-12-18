@@ -19,7 +19,7 @@ export default async function PurchaseEntry({purchaseId}: {purchaseId: string | 
   let unavailable = false;
   try {
     const [p, s, b, c] = await Promise.all([
-      d.from('products').select('id,sku,name,hsn,hsn_needs_confirmation,gst_bps,price_paise,stock,model_number,category').order('sku').limit(1000),
+      d.from('products').select('id,sku,name,hsn,gst_bps,price_paise,stock,model_number,category').order('sku').limit(1000),
       d.from('suppliers').select('id,name,gstin,phone,address').eq('active', true).order('name').limit(500),
       d.from('shop_brands').select('name').eq('active', true).order('name').limit(200),
       d.from('shop_categories').select('name').eq('active', true).order('name').limit(200),

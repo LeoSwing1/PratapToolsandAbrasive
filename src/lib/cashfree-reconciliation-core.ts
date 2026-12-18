@@ -19,7 +19,7 @@ export type RefundState='pending'|'processed'|'failed';
 
 /* SUCCESS is the only terminal success. ONHOLD and PENDING are still in flight and must never be
    reported as money returned. CANCELLED is a provider refusal: terminal, and never a success. */
-const REFUND_STATES:Record<string,RefundState>={SUCCESS:'processed',PENDING:'pending',ONHOLD:'pending',PENDING_APPROVAL:'pending',REJECTED:'failed',CANCELLED:'failed'};
+const REFUND_STATES:Record<string,RefundState>={SUCCESS:'processed',PENDING:'pending',ONHOLD:'pending',CANCELLED:'failed'};
 
 function paiseOrThrow(value:unknown,label:string){const p=amountToPaise(value);if(p===null)throw Error(label+' is not a valid amount');return p;}
 
@@ -43,7 +43,7 @@ export function readCashfreeRefund(raw:unknown,job:{id:string;amount_paise:numbe
  if(paiseOrThrow(r.refund_amount,'Refund amount')!==Number(job.amount_paise))throw Error('Refund amount mismatch');
  if(!/^[A-Za-z0-9_-]{1,64}$/.test(id))throw Error('Refund identifier missing');
  if(job.provider_id&&id!==job.provider_id)throw Error('Refund identifier changed');
- if(!Object.hasOwn(REFUND_STATES,String(r.refund_status)))throw Error('Unrecognised refund status');
+ if(!state)throw Error('Unrecognised refund status');
  return {id,status:state};
 }
 
@@ -63,16 +63,10 @@ export function readCashfreePayment(payments:unknown,refunds:unknown,order:{gate
  /* A missing refund list means "not fetched", which is not the same as "nothing refunded". */
  if(!Array.isArray(refunds))throw Error('Refund evidence missing');
  let refunded=0;
- const seen=new Set<string>();
  for(const row of refunds){
-  if(!row||typeof row!=='object')throw Error('Malformed refund evidence');
+  if(!row||typeof row!=='object')continue;
   const x=row as Record<string,unknown>;
-  if(x.order_id!==order.gateway_order_id||String(x.cf_payment_id??'')!==order.gateway_payment_id)throw Error('Refund capture mismatch');
-  if(!Object.hasOwn(REFUND_STATES,String(x.refund_status)))throw Error('Unknown refund status');
-  const ref=String(x.cf_refund_id??'');
-  if(!ref||seen.has(ref))throw Error('Missing or duplicate refund evidence');
-  seen.add(ref);
-  if(REFUND_STATES[String(x.refund_status)]!=='processed')continue;
+  if(REFUND_STATES[String(x.refund_status??'')]!=='processed')continue;
   if(x.refund_currency!=='INR')throw Error('Refund currency mismatch');
   refunded+=paiseOrThrow(x.refund_amount,'Refund amount');
  }
@@ -85,7 +79,6 @@ export function readCashfreePayment(payments:unknown,refunds:unknown,order:{gate
 export function cashfreeCapture(payments:unknown,order:{gateway_order_id:string;total_paise:number|string}){
  if(!Array.isArray(payments))return null;
  const expected=Number(order.total_paise);
- if(payments.filter(p=>p?.payment_status==='SUCCESS').length!==1)return null;
  const success=payments.filter(p=>{
   if(!p||typeof p!=='object')return false;
   const x=p as Record<string,unknown>;
@@ -95,32 +88,4 @@ export function cashfreeCapture(payments:unknown,order:{gateway_order_id:string;
  const id=String(success[0].cf_payment_id??'');
  if(!/^[0-9]{1,40}$/.test(id))return null;
  return {gid:order.gateway_order_id,pid:id,amount:expected,eid:'reconcile:'+id};
-}
-
-type Capture={gateway_order_id:string;gateway_payment_id:string;total_paise:number|string};
-type Job={id:string;amount_paise:number|string;provider_id?:string|null};
-
-export function refundEvidence(raw:unknown,job:Job,order:Capture){
- const row=raw as Record<string,unknown>|null;
- if(row?.order_id!==order.gateway_order_id || String(row?.cf_payment_id??'')!==order.gateway_payment_id)
-  throw Error('Refund capture mismatch');
- return readCashfreeRefund(raw,job);
-}
-
-// An existing request is read back. Other pending requests still consume refundable value.
-export function planRefund(payments:unknown,refunds:unknown,order:Capture,job:Job){
- const ledger=readCashfreePayment(payments,refunds,order);
- if(!Array.isArray(refunds))throw Error('Missing refund evidence');
- const prior=refunds.filter(r=>r.refund_id===job.id);
- if(prior.length>1)throw Error('Ambiguous refund reference');
- if(prior.length===1){refundEvidence(prior[0],job,order);return prior[0];}
- cashfreeRefundRequest(job);
- let remaining=ledger.captured_paise-ledger.refunded_paise;
- for(const row of refunds){
-  if(REFUND_STATES[row.refund_status]!=='pending')continue;
-  if(row.refund_currency!=='INR')throw Error('Pending refund currency mismatch');
-  remaining-=paiseOrThrow(row.refund_amount,'Pending refund amount');
- }
- if(Number(job.amount_paise)>remaining)throw Error('Refund exceeds remaining capture');
- return null;
 }

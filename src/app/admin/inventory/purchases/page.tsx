@@ -13,7 +13,7 @@ async function approve(form: FormData) {
   'use server';
   const actor = await adminActor();
   const id = String(form.get('id') ?? '');
-  const r = await db().rpc('approve_supplier_purchase', {who: actor, pid: id, publish: form.get('publish')==='yes'});
+  const r = await db().rpc('approve_supplier_purchase', {who: actor, pid: id, publish: true});
   redirect('/admin/inventory/purchases?notice=' + (r.error ? 'approve-failed' : 'approved'));
 }
 
@@ -50,7 +50,7 @@ export default async function Purchases({searchParams}: {searchParams: Promise<{
   </section>;
 
   const notices: Record<string, string> = {
-    approved: 'Purchase approved. Stock received into FIFO lots. Review commissioned drafts in Products before publication.',
+    approved: 'Purchase approved. Stock was received into FIFO lots and eligible products were published.',
     rejected: 'Purchase rejected. No stock was received.',
     'approve-failed': 'Approval failed. The purchase was left untouched and no stock was received.',
     'reject-failed': 'Rejection failed. The purchase is unchanged.',
@@ -97,7 +97,6 @@ export default async function Purchases({searchParams}: {searchParams: Promise<{
                   {p.status === 'draft' && <Link href={'/admin/inventory/purchases/' + p.id}>Continue</Link>}
                   {p.status === 'submitted' && <div className="pt-purchase-review">
                     <form action={approve}><input type="hidden" name="id" value={p.id}/>
-                      <label><input type="checkbox" name="publish" value="yes"/> Also publish eligible non-commissioned products</label>
                       <button className="pt-purchase-approve">Approve and receive</button></form>
                     <form action={reject}><input type="hidden" name="id" value={p.id}/>
                       <input name="reason" placeholder="Reason" aria-label="Rejection reason"/>

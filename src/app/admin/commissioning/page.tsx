@@ -1,7 +1,3 @@
-import SheetImport from './import-sheet';
-import {taxonomy} from '../../../lib/taxonomy';
-import {revalidatePath,revalidateTag} from 'next/cache';
-import {STOREFRONT_TAGS} from '../../../lib/cached';
 import Link from 'next/link';
 import {redirect} from 'next/navigation';
 import {admin, db, databaseConfigured} from '../../../lib/db';
@@ -32,18 +28,6 @@ async function commission(form: FormData) {
   redirect(`/admin/commissioning?notice=commissioned&created=${created}&skipped=${skipped}`);
 }
 
-async function classify(form:FormData){
-  'use server';
-  const who=await adminActor();
-  const selection=String(form.get('selection')??'').split('\n').filter(Boolean);
-  const category_target=String(form.get('category')??'');
-  if(!selection.length||!category_target)redirect('/admin/commissioning?notice=none-selected');
-  const r=await db().rpc('classify_commissioned_drafts',{who,selection,category_target});
-  if(r.error)redirect('/admin/commissioning?notice=classify-failed');
-  revalidatePath('/admin/commissioning');
-  redirect('/admin/commissioning?notice=classified');
-}
-
 async function publish(form: FormData) {
   'use server';
   const actor = await adminActor();
@@ -51,8 +35,6 @@ async function publish(form: FormData) {
   if (!skus.length) redirect('/admin/commissioning?notice=none-selected');
   const r = await db().rpc('publish_commissioned_products', {who: actor, skus});
   if (r.error) redirect('/admin/commissioning?notice=failed');
-  revalidateTag(STOREFRONT_TAGS.taxonomy,{expire:0});
-  revalidatePath('/','layout');
   const data = (r.data ?? {}) as any;
   redirect(`/admin/commissioning?notice=published&published=${data.published ?? 0}&blocked=${(data.blocked ?? []).length}`);
 }
@@ -73,7 +55,7 @@ export default async function Commissioning({searchParams}: {searchParams: Promi
     const [s, p, dr] = await Promise.all([
       d.rpc('commissioning_status'),
       d.from('catalogue_references').select('candidate_key,brand,model,name,category,proposed_sku').order('brand').order('model').limit(1000),
-      d.from('products').select('sku,name,hsn,gst_bps,price_paise,stock,reference_mrp_paise,active,commissioned_from,brand_id,category_id,gallery,model_number').order('active').order('sku').limit(1000),
+      d.from('products').select('sku,name,hsn,gst_bps,price_paise,stock,reference_mrp_paise').eq('active', false).order('sku').limit(1000),
     ]);
     if (s.error || p.error || dr.error) unavailable = true;
     status = s.data; pending = p.data ?? []; drafts = dr.data ?? [];
@@ -86,26 +68,9 @@ export default async function Commissioning({searchParams}: {searchParams: Promi
 
   const draftSkus = new Set(drafts.map(x => String(x.sku).toUpperCase()));
   const uncommissioned = pending.filter(r => !draftSkus.has(String(r.proposed_sku).toUpperCase()));
-  drafts = drafts.filter(x => !x.active);
-  const t=await taxonomy();
-  const options=t.categories.map(c=>({id:c.id,name:(t.categories.find(a=>a.id===c.parent_id)?.name??'')+(c.parent_id?' / ':'')+c.name}));
-  const models=new Map(pending.map(r=>[r.candidate_key,r]));
-  const classifyList=drafts.filter(x=>x.commissioned_from);
-  const readiness=(x:any)=>{
-   const basic=draftStatus(x);
-   if(!x.commissioned_from)return basic;
-   const needs=basic==='Ready to publish'?[]:[basic.slice(6)];
-   const model=models.get(x.commissioned_from);
-   if(!x.brand_id||!t.categories.some(c=>c.id===x.category_id))needs.push('brand / category');
-   if(!model||model.proposed_sku!==x.sku||model.model.toLowerCase()!==x.model_number?.toLowerCase())needs.push('exact SKU and model');
-   if(!x.gallery?.length)needs.push('product photo');
-   return needs.length?'Needs '+needs.join(', '):basic;
-  };
-  const ready = drafts.filter(x => readiness(x) === 'Ready to publish');
+  const ready = drafts.filter(x => draftStatus(x) === 'Ready to publish');
 
   const notices: Record<string, string> = {
-    classified:'Drafts linked. Review photos and confirm permission before attaching them to the linked products.',
-    'classify-failed':'No changes saved. Check that the brand and category are active, the model and SKU match and the reference is available for linking.',
     commissioned: `${params.created ?? 0} draft(s) created, ${params.skipped ?? 0} already existed.`,
     published: `${params.published ?? 0} product(s) published. ${params.blocked ?? 0} were not yet sellable.`,
     'none-selected': 'Nothing was selected.',
@@ -113,7 +78,7 @@ export default async function Commissioning({searchParams}: {searchParams: Promi
   };
 
   const steps: [string, string, boolean][] = [
-    ['1. Create drafts', `${pending.length-uncommissioned.length} of ${pending.length} references linked to products`, (status?.references_pending ?? 1) === 0],
+    ['1. Create drafts', `${status?.drafts ?? 0} of ${status?.references_total ?? 0} references`, (status?.references_pending ?? 1) === 0],
     ['2. Prices, HSN and GST', `${status?.drafts_priced ?? 0} priced, ${status?.drafts_with_hsn ?? 0} with HSN`, (status?.drafts ?? 0) > 0 && (status?.drafts_priced ?? 0) >= (status?.drafts ?? 0)],
     ['3. Receive stock', `${status?.drafts_with_stock ?? 0} drafts have stock`, (status?.drafts_with_stock ?? 0) > 0],
     ['4. Delivery and billing', `${status?.delivery_zones ?? 0} zones, billing ${status?.billing_approved ? 'approved' : 'not approved'}`, (status?.delivery_zones ?? 0) > 0 && !!status?.billing_approved],
@@ -144,20 +109,13 @@ export default async function Commissioning({searchParams}: {searchParams: Promi
       <p>
         {uncommissioned.length
           ? `${uncommissioned.length} reviewed model${uncommissioned.length === 1 ? '' : 's'} have no product yet. Select them and create drafts in one action. A draft carries no price and no stock, and is not sellable until you publish it.`
-          : 'No more references to convert. If the catalogue is empty, import models in Reference catalogue & images.'}
+          : 'Every reviewed model already has a product. Nothing to create.'}
       </p>
       {!!uncommissioned.length && <CommissioningPicker
         items={uncommissioned.map(r => ({value: r.candidate_key, label: `${r.brand} ${r.model}`, note: r.name, group: r.brand}))}
         name="keys" action={commission} submitLabel="Create drafts"/>}
     </section>
 
-    {classifyList.length>0&&<section className="admin-panel">
-      <h2>Match models to the shop</h2>
-      <p>Choose one category, then select only the models that belong in it. Each model uses its exact reference brand. Add missing brands or activate them in <Link href="/admin/taxonomy">Brands and categories</Link>.</p>
-      <CommissioningPicker items={classifyList.map(x=>({value:x.sku,label:(models.get(x.commissioned_from)?.brand??'')+' '+x.model_number,note:x.sku+' · '+x.name,group:models.get(x.commissioned_from)?.brand}))}
-        name="selection" categories={options} action={classify} submitLabel="Link selected drafts"/>
-      <p><Link href="/admin/reference-catalogue">Review and attach model photographs →</Link></p>
-    </section>}
     <section className="admin-panel">
       <h2>Step 2 — Supply prices, HSN and GST</h2>
       <p>
@@ -167,7 +125,10 @@ export default async function Commissioning({searchParams}: {searchParams: Promi
       </p>
       <div className="pt-commission-sheet">
         <a className="pt-commission-export" href="/api/admin/commissioning-sheet">Export sheet ({drafts.length} drafts)</a>
-        <SheetImport/>
+        <form action="/api/admin/commissioning-sheet" method="post" encType="multipart/form-data">
+          <input type="file" name="sheet" accept=".csv,text/csv" required aria-label="Filled commissioning sheet"/>
+          <button>Import filled sheet</button>
+        </form>
       </div>
       <p className="pt-commission-note">
         Prices are in rupees. GST is a percentage: 0, 0.5, 3, 5, 12, 18 or 28. A row whose SKU is
@@ -183,14 +144,13 @@ export default async function Commissioning({searchParams}: {searchParams: Promi
 
     <section className="admin-panel admin-table-wrap">
       <h2>Step 4 — What each draft still needs</h2>
-      <p><Link href="/admin/settings/delivery">Delivery zones</Link> · <Link href="/admin/settings">Billing setup</Link> · <Link href="/admin/launch">Check launch requirements</Link></p>
       {drafts.length === 0
         ? <p>No drafts yet. Create them in step 1.</p>
         : <table>
           <thead><tr><th>SKU</th><th>Name</th><th>Price</th><th>HSN</th><th>GST</th><th>Stock</th><th>Status</th></tr></thead>
           <tbody>
             {drafts.slice(0, 300).map(x => {
-              const state = readiness(x);
+              const state = draftStatus(x);
               return <tr key={x.sku}>
                 <td>{x.sku}</td>
                 <td>{x.name}</td>
@@ -211,7 +171,7 @@ export default async function Commissioning({searchParams}: {searchParams: Promi
       <p>
         {ready.length
           ? `${ready.length} draft${ready.length === 1 ? ' is' : 's are'} complete and can be published. Publishing is refused for anything without a price, a valid HSN code, a GST rate and stock.`
-          : 'No draft is ready yet. Check the missing details in step 4. Reference products also need a confirmed category, brand and photograph.'}
+          : 'No draft is complete yet. A product needs a price, a valid HSN code, a GST rate and received stock before it can be published.'}
       </p>
       {!!ready.length && <CommissioningPicker
         items={ready.map(x => ({value: x.sku, label: x.sku, note: x.name, group: 'Ready'}))}

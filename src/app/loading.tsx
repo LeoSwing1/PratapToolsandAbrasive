@@ -1,11 +1,3 @@
-'use client';
-import {usePathname} from 'next/navigation';
 import BrandLoader from './brand-loader';
-
-export default function Loading(){
- const home=usePathname()==='/';
- return <main className={home?'pt-home-entrance':'pt-loading'} aria-busy="true" aria-label="Opening page">
-  {!home&&<BrandLoader/>}
-  {!home&&<div className="pt-skeleton pt-skeleton-hero" aria-hidden="true"/>}
- </main>;
-}
+import {SkeletonLoader} from './mobile-ui';
+export default function Loading(){return <main className="pt-loading" aria-busy="true" aria-label="Loading store"><BrandLoader label="Loading store" overlay/><div className="pt-skeleton pt-skeleton-hero"/><div className="pt-grid">{Array.from({length:8},(_,i)=><SkeletonLoader key={i}/>)}</div></main>}

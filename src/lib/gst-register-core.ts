@@ -122,7 +122,7 @@ export function registerCsv(result: RegisterResult): string {
   for (const row of result.rows) {
     lines.push([
       row.number,
-      invoiceDay(row.issuedAt),
+      row.issuedAt.slice(0, 10),
       row.financialYear,
       row.period,
       row.orderReference,
@@ -145,26 +145,4 @@ export function registerCsv(result: RegisterResult): string {
     rupees(t.taxablePaise), rupees(t.cgstPaise), rupees(t.sgstPaise), rupees(t.igstPaise),
     rupees(t.taxPaise), rupees(t.totalPaise), '', ''].map(csvCell).join(','));
   return lines.join('\r\n') + '\r\n';
-}
-
-export function invoiceDay(iso:string){
- return new Date(Date.parse(iso)+330*60000).toISOString().slice(0,10);
-}
-
-export async function allInvoices(read:(offset:number,size:number)=>Promise<{rows:any[];total:number}>){
- const result:any[]=[];
- const ids=new Set<string>();
- let total:number|undefined;
- do{
-  const batch=await read(result.length,250);
-  total??=batch.total;
-  if(batch.total!==total||(!batch.rows.length&&result.length<total))throw Error('Invoice register changed. Retry.');
-  for(const row of batch.rows){
-   if(!row.order_id||ids.has(row.order_id))throw Error('Duplicate or missing invoice identity');
-   ids.add(row.order_id);
-   result.push(row);
-  }
- }while(result.length<total);
- if(result.length!==total)throw Error('Incomplete invoice register');
- return result;
 }

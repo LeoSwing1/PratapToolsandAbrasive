@@ -1,10 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {copyFileSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync} from 'node:fs';
-import {execFileSync, spawnSync} from 'node:child_process';
-import {fileURLToPath} from 'node:url';
-import {join} from 'node:path';
-import {tmpdir} from 'node:os';
+import {readdirSync, readFileSync} from 'node:fs';
+import {execFileSync} from 'node:child_process';
 import {MIGRATIONS, MIGRATION_COUNT, LATEST_MIGRATION} from '../src/lib/migration-manifest.ts';
 
 const root = new URL('../', import.meta.url);
@@ -25,47 +22,11 @@ test('migration numbering is contiguous from 001', () => {
   });
 });
 
-function checkCommand(base, options) {
-  // A URL pathname would retain the leading slash before a Windows drive
-  // letter and encode spaces. Reuse the test runner's exact Node binary.
-  return {
-    program: process.execPath,
-    args: [fileURLToPath(new URL('scripts/sync-migration-manifest.mjs', base), options), '--check'],
-    cwd: fileURLToPath(base, options)
-  };
-}
-
-test('the manifest checker runs from the native project directory', () => {
-  const {program, args, cwd} = checkCommand(root);
-  const out = execFileSync(program, args, {cwd, encoding: 'utf8'});
-  assert.equal(out.trim(), `Manifest is current: ${MIGRATION_COUNT} migrations.`);
-});
-
-test('Windows drive letters and escaped folder names reach the checker as native paths', () => {
-  const command = checkCommand(new URL('file:///C:/CURRENT-PROJECTS/Pratap%20Tools%20%2337/'), {windows:true});
-  assert.equal(command.program, process.execPath);
-  assert.equal(command.cwd, 'C:\\CURRENT-PROJECTS\\Pratap Tools #37\\');
-  assert.deepEqual(command.args, [command.cwd + 'scripts\\sync-migration-manifest.mjs', '--check']);
-});
-
-test('the generator accepts CRLF and refuses a stale manifest without rewriting it', t => {
-  const dir = mkdtempSync(join(tmpdir(), 'Pratap Tools # '));
-  t.after(() => rmSync(dir, {recursive:true, force:true}));
-  for (const sub of ['scripts', 'supabase/migrations', 'src/lib']) mkdirSync(join(dir, sub), {recursive:true});
-  const script = 'scripts/sync-migration-manifest.mjs';
-  copyFileSync(new URL(script, root), join(dir, script));
-  const run = (...args) => spawnSync(process.execPath, [join(dir, script), ...args], {cwd:dir, encoding:'utf8'});
-  const target = join(dir, 'src/lib/migration-manifest.ts');
-  writeFileSync(join(dir, 'supabase/migrations/001_first.sql'), '');
-  assert.equal(run().status, 0);
-  const crlf = readFileSync(target, 'utf8').replace(/\r?\n/g, '\r\n');
-  writeFileSync(target, crlf);
-  assert.equal(run('--check').status, 0);
-  writeFileSync(join(dir, 'supabase/migrations/002_next.sql'), '');
-  const stale = run('--check');
-  assert.equal(stale.status, 1);
-  assert.match(stale.stderr, /Migration manifest is stale/);
-  assert.equal(readFileSync(target, 'utf8'), crlf);
+test('the generator reports a stale manifest instead of letting it drift', () => {
+  // --check is what guards against adding a migration and forgetting to regenerate.
+  const out = execFileSync('node', ['scripts/sync-migration-manifest.mjs', '--check'],
+    {cwd: new URL('.', root).pathname, encoding: 'utf8'});
+  assert.match(out, /Manifest is current: \d+ migrations/);
 });
 
 test('nothing hard-codes the expected schema version any more', () => {

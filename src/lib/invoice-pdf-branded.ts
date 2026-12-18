@@ -160,7 +160,7 @@ function tableHead(ctx: Ctx) {
 function tableRow(ctx: Ctx, row: InvoiceRow, index: number) {
   if (ctx.y < 190) {newPage(ctx); header(ctx); tableHead(ctx);}
   const cols = COLUMNS(ctx.doc.intraState);
-  const height = row.warranty ? 36 : 24;
+  const height = 24;
   if (index % 2 === 1) ctx.page.drawRectangle({x: MARGIN, y: ctx.y - height + 12, width: RIGHT - MARGIN, height, color: BAND});
 
   const values: Record<string, string> = {
@@ -180,7 +180,6 @@ function tableRow(ctx: Ctx, row: InvoiceRow, index: number) {
   if (row.sku && row.sku !== '\u2014') bits.push('SKU ' + row.sku);
   if (row.discountPaise > 0) bits.push('Discount INR ' + rupees(row.discountPaise));
   if (bits.length) text(ctx, bits.join('   \u00b7   '), MARGIN + 6, ctx.y - 10, {size: 7, color: MUTED, maxWidth: cols[0].w + cols[1].w});
-  if(row.warranty)text(ctx,row.warranty,MARGIN+6,ctx.y-21,{size:7.5,color:INK,maxWidth:RIGHT-MARGIN-12});
   ctx.y -= height;
   ctx.page.drawLine({start: {x: MARGIN, y: ctx.y + 10}, end: {x: RIGHT, y: ctx.y + 10}, thickness: 0.4, color: RULE});
 }
